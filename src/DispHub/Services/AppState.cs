@@ -44,6 +44,7 @@ public sealed class AppState
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
+            // Non-critical UI state; keep running if the file is temporarily locked or unwritable.
         }
     }
 }

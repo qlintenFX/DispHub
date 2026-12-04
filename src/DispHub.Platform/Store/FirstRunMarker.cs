@@ -40,9 +40,9 @@ public sealed class CredentialFirstRunMarker(string target = "DispHub/FirstRun")
     public unsafe DateTimeOffset? Read()
     {
         CREDENTIALW* credential;
-        fixed (char* target = _target)
+        fixed (char* targetName = _target)
         {
-            if (!PInvoke.CredRead(new PCWSTR(target), CRED_TYPE.CRED_TYPE_GENERIC, 0, &credential))
+            if (!PInvoke.CredRead(new PCWSTR(targetName), CRED_TYPE.CRED_TYPE_GENERIC, 0, &credential))
                 return null;
         }
         try
@@ -63,14 +63,14 @@ public sealed class CredentialFirstRunMarker(string target = "DispHub/FirstRun")
     public unsafe void Write(DateTimeOffset firstRunUtc)
     {
         byte[] blob = Encoding.UTF8.GetBytes(firstRunUtc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
-        fixed (char* target = _target)
+        fixed (char* targetName = _target)
         fixed (char* user = UserName)
         fixed (byte* data = blob)
         {
             var credential = new CREDENTIALW
             {
                 Type = CRED_TYPE.CRED_TYPE_GENERIC,
-                TargetName = new PWSTR(target),
+                TargetName = new PWSTR(targetName),
                 UserName = new PWSTR(user),
                 CredentialBlob = data,
                 CredentialBlobSize = (uint)blob.Length,

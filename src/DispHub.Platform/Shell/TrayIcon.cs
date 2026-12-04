@@ -228,6 +228,7 @@ public sealed class TrayIcon : IDisposable
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
         {
+            // Registry read blocked; treat pin state as unknown.
         }
         return null;
     }

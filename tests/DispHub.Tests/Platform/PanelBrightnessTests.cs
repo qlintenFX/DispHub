@@ -11,10 +11,11 @@ public sealed class PanelBrightnessTests
     public void InstancePrefix_TurnsTheMonitorPathIntoWmisInstanceName()
     {
         // Seen on a Lenovo laptop: WMI calls this screen DISPLAY\EDO4245\4&6cbc18c&1&UID8388688_0.
+        string wmiInstance = @"DISPLAY\EDO4245\4&6cbc18c&1&UID8388688_0";
         string? prefix = PanelBrightness.InstancePrefix(@"\\?\display#edo4245#4&6cbc18c&1&uid8388688#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}");
 
         Assert.Equal(@"display\edo4245\4&6cbc18c&1&uid8388688", prefix);
-        Assert.StartsWith(prefix + "_", @"DISPLAY\EDO4245\4&6cbc18c&1&UID8388688_0", StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith(prefix + "_", wmiInstance, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

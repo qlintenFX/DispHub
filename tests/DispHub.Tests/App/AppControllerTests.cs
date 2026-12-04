@@ -80,7 +80,7 @@ public sealed class AppControllerTests : IDisposable
         Assert.False(_app.Config.IsPaused); // the Profiles switch is separate
 
         _hotkeys.Press(AppController.PauseAction);
-        Assert.Equal(Standard.Color, _colors.Last!.Default);
+        Assert.Equal(Standard.Color, _colors.Last.Default);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class AppControllerTests : IDisposable
         // Back on, profiles are still off: the power button restores what was there.
         Assert.False(_app.Config.IsOff);
         Assert.True(_app.Config.IsPaused);
-        Assert.Null(_colors.Last!.Default);
+        Assert.Null(_colors.Last.Default);
     }
 
     [Fact]
@@ -208,10 +208,10 @@ public sealed class AppControllerTests : IDisposable
 
         Assert.False(_app.InTrial);
         Assert.Contains(_app.Config.Profiles, p => p.Id == extra.Id);
-        Assert.Equal(Standard.Id, _app.Current!.ProfileId);
+        Assert.Equal(Standard.Id, _app.Current.ProfileId);
         Assert.Equal(4, _hotkeys.Registered.Count); // its shortcut no longer takes the keys
         _app.ActivateProfile(extra.Id, ChangeSource.Hotkey);
-        Assert.Equal(Standard.Id, _app.Current!.ProfileId);
+        Assert.Equal(Standard.Id, _app.Current.ProfileId);
     }
 
     [Fact]
@@ -219,6 +219,7 @@ public sealed class AppControllerTests : IDisposable
     {
         while (_app.AddProfile() is not null)
         {
+            // Keep adding until the free limit refuses.
         }
 
         Assert.Equal(DispHub.Core.Licensing.FeatureGate.FreeProfileLimit, _app.Config.Profiles.Count);
@@ -301,7 +302,7 @@ public sealed class AppControllerTests : IDisposable
 
         _foreground.Switch(@"C:\Windows\explorer.exe");
         _app.OnForegroundChanged();
-        Assert.Equal(Standard.Id, _app.Current!.ProfileId);
+        Assert.Equal(Standard.Id, _app.Current.ProfileId);
     }
 
     [Fact]
@@ -318,7 +319,7 @@ public sealed class AppControllerTests : IDisposable
 
         _foreground.Switch(@"C:\Windows\explorer.exe");
         _app.OnForegroundChanged();
-        Assert.Equal(Standard.Id, _app.Current!.ProfileId);
+        Assert.Equal(Standard.Id, _app.Current.ProfileId);
     }
 
     [Fact]
@@ -353,7 +354,7 @@ public sealed class AppControllerTests : IDisposable
 
         _app.SetProfilesOn(false, ChangeSource.Editor);
         _app.SetProfilesOn(true, ChangeSource.Editor);
-        Assert.Equal(Night.Id, _app.Current!.ProfileId);
+        Assert.Equal(Night.Id, _app.Current.ProfileId);
     }
 
     [Fact]
@@ -369,11 +370,11 @@ public sealed class AppControllerTests : IDisposable
         _app.ActivateProfile(Standard.Id, ChangeSource.Editor);
         _foreground.Switch(@"C:\Games\cs2.exe");
         _app.OnForegroundChanged();
-        Assert.Equal(Gaming.Id, _app.Current!.ProfileId);
+        Assert.Equal(Gaming.Id, _app.Current.ProfileId);
 
         _foreground.Switch(@"C:\Windows\explorer.exe");
         _app.OnForegroundChanged();
-        Assert.Equal(Standard.Id, _app.Current!.ProfileId);
+        Assert.Equal(Standard.Id, _app.Current.ProfileId);
         Assert.Equal(TargetReason.Manual, _app.Current.Reason);
     }
 
@@ -406,7 +407,7 @@ public sealed class AppControllerTests : IDisposable
         Assert.Equal(Standard.Color, _colors.Last.Default);
 
         _app.ClearMonitorOverride(Standard.Id, "m1");
-        Assert.Equal(Standard.Color, _colors.Last!.PerMonitor["m1"]);
+        Assert.Equal(Standard.Color, _colors.Last.PerMonitor["m1"]);
     }
 
     [Fact]
@@ -459,13 +460,13 @@ public sealed class AppControllerTests : IDisposable
 
         app.SetProfileDisplayMode(standard.Id, RefreshChoice.Unchanged, hdr: null);
         app.SetLowRefreshOnBattery("m1", on: true);
-        Assert.Equal(default, modes.Last!["m1"]);
+        Assert.Equal(default, modes.Last["m1"]);
         app.OnPowerSourceChanged(onBattery: true);
-        Assert.Equal(RefreshChoice.Lowest, modes.Last!["m1"].Refresh);
+        Assert.Equal(RefreshChoice.Lowest, modes.Last["m1"].Refresh);
         Assert.False(modes.LastByHand); // waits a moment, like any automatic change
 
         app.SetOn(false, ChangeSource.Tray);
-        Assert.Empty(modes.Last!);
+        Assert.Empty(modes.Last);
 
         app.Shutdown();
         Assert.True(modes.Restored);
@@ -509,14 +510,14 @@ public sealed class AppControllerTests : IDisposable
 
         public event EventHandler? StatusChanged
         {
-            add { }
-            remove { }
+            add { /* Unused in test fake. */ }
+            remove { /* Unused in test fake. */ }
         }
 
         public event EventHandler? ExternalResetDetected
         {
-            add { }
-            remove { }
+            add { /* Unused in test fake. */ }
+            remove { /* Unused in test fake. */ }
         }
 
         public void Start()
@@ -557,8 +558,8 @@ public sealed class AppControllerTests : IDisposable
 
         public event EventHandler? Changed
         {
-            add { }
-            remove { }
+            add { /* Unused in test fake. */ }
+            remove { /* Unused in test fake. */ }
         }
 
         public void Start(IReadOnlyDictionary<string, int> originals)
@@ -601,14 +602,14 @@ public sealed class AppControllerTests : IDisposable
 
         public event EventHandler<IReadOnlyDictionary<string, SavedMode>>? OriginalsChanged
         {
-            add { }
-            remove { }
+            add { /* Unused in test fake. */ }
+            remove { /* Unused in test fake. */ }
         }
 
         public event EventHandler? Changed
         {
-            add { }
-            remove { }
+            add { /* Unused in test fake. */ }
+            remove { /* Unused in test fake. */ }
         }
 
         public void Start(IReadOnlyDictionary<string, SavedMode> originals)
@@ -666,8 +667,8 @@ public sealed class AppControllerTests : IDisposable
 
         public event EventHandler? Changed
         {
-            add { }
-            remove { }
+            add { /* Unused in test fake. */ }
+            remove { /* Unused in test fake. */ }
         }
 
         public void Switch(string path) => Current = path;

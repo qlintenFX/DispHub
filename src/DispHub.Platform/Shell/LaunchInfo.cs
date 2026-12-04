@@ -23,6 +23,7 @@ public static class LaunchInfo
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
+            // No protocol activation arguments available; fall back to the command line.
         }
         return args;
     }

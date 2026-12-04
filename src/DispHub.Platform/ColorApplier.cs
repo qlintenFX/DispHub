@@ -544,11 +544,8 @@ public sealed class ColorApplier : IColorApplier
         _journal = new RestoreJournalData();
         _appliedRamps.Clear();
         _appliedVibrance.Clear();
-        foreach (string key in _states.Keys.ToList())
-        {
-            if (_states[key] is MonitorColorState.Applied or MonitorColorState.Limited)
-                _states[key] = MonitorColorState.Original;
-        }
+        foreach (string key in _states.Keys.Where(k => _states[k] is MonitorColorState.Applied or MonitorColorState.Limited).ToList())
+            _states[key] = MonitorColorState.Original;
 
         try
         {

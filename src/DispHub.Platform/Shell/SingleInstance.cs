@@ -29,7 +29,7 @@ public sealed class SingleInstance : IDisposable
     /// <summary>Raised on a background thread with the arguments another launch forwarded.</summary>
     public event EventHandler<string[]>? Activated;
 
-    public void StartListening() => _ = Task.Run(ListenAsync);
+    public void StartListening() => _ = Task.Run(ListenAsync, _cancel.Token);
 
     /// <summary>Sends <paramref name="args"/> to the running instance. Returns false if it couldn't be reached.</summary>
     public bool SendToFirstInstance(string[] args)

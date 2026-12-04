@@ -65,6 +65,16 @@ dotnet_diagnostic.CA1873.severity = none
 dotnet_diagnostic.CA2007.severity = none
 # CA1515: WPF/MVVM types must be public for XAML and source generators.
 dotnet_diagnostic.CA1515.severity = none
+# S3358: chained ternaries are used intentionally for concise value selection.
+dotnet_diagnostic.S3358.severity = none
+
+[src/DispHub.Platform/**.cs]
+# S6640: the platform layer wraps native Win32, COM and GPU driver APIs that require unsafe code.
+dotnet_diagnostic.S6640.severity = none
+
+[tests/DispHub.Tests/Platform/**.cs]
+# S6640: platform tests exercise unsafe native interop helpers.
+dotnet_diagnostic.S6640.severity = none
 
 [**/Generated/**.cs]
 generated_code = true

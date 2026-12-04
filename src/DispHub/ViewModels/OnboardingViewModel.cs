@@ -27,11 +27,12 @@ public sealed partial class OnboardingViewModel : ObservableObject
     private readonly AppController _app;
     private readonly IAutostart _autostart;
     private readonly bool _firstRun;
-    private bool _loading = true;
+    private bool _loading;
     private bool _finished;
 
     public OnboardingViewModel(AppController app, IAutostart autostart)
     {
+        _loading = true;
         _app = app;
         _autostart = autostart;
         _firstRun = !app.Config.Ui.OnboardingDone;
@@ -162,6 +163,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
+            // Autostart state unavailable; leave the toggle off.
         }
         finally
         {

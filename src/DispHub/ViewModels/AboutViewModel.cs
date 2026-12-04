@@ -16,7 +16,9 @@ namespace DispHub.ViewModels;
 
 public sealed partial class AboutViewModel : PageViewModel
 {
+#pragma warning disable S1075 // Public project repository URL for links in the desktop app.
     public const string RepositoryUrl = "https://github.com/qlintenFX/DispHub";
+#pragma warning restore S1075
 
     private readonly AppController _app;
     private readonly ILicenseService _license;

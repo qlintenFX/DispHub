@@ -11,7 +11,7 @@ public sealed class RuleEngineTests
 {
     private const string MonitorA = "monitor-a";
     private const string MonitorB = "monitor-b";
-    private static readonly DateTime Noon = new(2026, 10, 10, 12, 0, 0);
+    private static readonly DateTime Noon = new(2026, 10, 10, 12, 0, 0, DateTimeKind.Local);
 
     private readonly Profile _standard = new() { Name = "Standard" };
     private readonly Profile _gaming = new() { Name = "Gaming", Color = new ColorSettings(Gamma: 1.3, Vibrance: 80) };
@@ -144,15 +144,15 @@ public sealed class RuleEngineTests
     {
         EnableSchedule(fadeMinutes: 0);
 
-        RuleOutput evening = Resolve(now: new DateTime(2026, 10, 10, 22, 0, 0));
-        RuleOutput earlyMorning = Resolve(now: new DateTime(2026, 10, 11, 3, 0, 0));
+        RuleOutput evening = Resolve(now: new DateTime(2026, 10, 10, 22, 0, 0, DateTimeKind.Local));
+        RuleOutput earlyMorning = Resolve(now: new DateTime(2026, 10, 11, 3, 0, 0, DateTimeKind.Local));
         RuleOutput day = Resolve(now: Noon);
 
         Assert.Equal(_night.Id, evening.ProfileId);
-        Assert.Equal(new DateTime(2026, 10, 11, 7, 0, 0), evening.NextEvaluation);
+        Assert.Equal(new DateTime(2026, 10, 11, 7, 0, 0, DateTimeKind.Local), evening.NextEvaluation);
         Assert.Equal(_night.Id, earlyMorning.ProfileId);
         Assert.Equal(_standard.Id, day.ProfileId);
-        Assert.Equal(new DateTime(2026, 10, 10, 21, 0, 0), day.NextEvaluation);
+        Assert.Equal(new DateTime(2026, 10, 10, 21, 0, 0, DateTimeKind.Local), day.NextEvaluation);
     }
 
     [Fact]
@@ -160,11 +160,11 @@ public sealed class RuleEngineTests
     {
         EnableSchedule(fadeMinutes: 30);
 
-        RuleOutput halfway = Resolve(now: new DateTime(2026, 10, 10, 21, 15, 0));
+        RuleOutput halfway = Resolve(now: new DateTime(2026, 10, 10, 21, 15, 0, DateTimeKind.Local));
 
         int kelvin = halfway.Monitors[MonitorA].Settings!.TemperatureK;
         Assert.InRange(kelvin, 3100, 6400);
-        Assert.Equal(new DateTime(2026, 10, 10, 21, 15, 2), halfway.NextEvaluation);
+        Assert.Equal(new DateTime(2026, 10, 10, 21, 15, 2, DateTimeKind.Local), halfway.NextEvaluation);
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class RuleEngineTests
         EnableSchedule(fadeMinutes: 0);
         _config.AppRules.Add(new AppRule { Executable = "cs2.exe", ProfileId = _gaming.Id });
 
-        RuleOutput output = Resolve(@"D:\cs2.exe", now: new DateTime(2026, 10, 10, 22, 0, 0));
+        RuleOutput output = Resolve(@"D:\cs2.exe", now: new DateTime(2026, 10, 10, 22, 0, 0, DateTimeKind.Local));
 
         Assert.Equal(_gaming.Id, output.ProfileId);
     }

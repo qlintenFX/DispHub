@@ -208,7 +208,7 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
         return true;
     }
 
-    private delegate T InstanceAction<T>(IWbemServices* services, IWbemClassObject* instance);
+    private delegate T InstanceAction<out T>(IWbemServices* services, IWbemClassObject* instance);
 
     /// <summary>Runs <paramref name="action"/> on the active instance of a WMI class that belongs to this screen.</summary>
     private static T WithInstance<T>(MonitorInfo monitor, string className, InstanceAction<T> action, T fallback)

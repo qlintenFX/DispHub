@@ -50,7 +50,7 @@ public sealed unsafe class ForegroundWatcher : IForegroundWatcher
     {
         if (_foregroundHook is not null)
             return;
-        _instance = this;
+        Volatile.Write(ref _instance, this);
         _ui = SynchronizationContext.Current;
         _foregroundHook = Hook(PInvoke.EVENT_SYSTEM_FOREGROUND);
         _restoreHook = Hook(PInvoke.EVENT_SYSTEM_MINIMIZEEND);
@@ -66,8 +66,7 @@ public sealed unsafe class ForegroundWatcher : IForegroundWatcher
         _foregroundHook = null;
         _restoreHook?.Dispose();
         _restoreHook = null;
-        if (ReferenceEquals(_instance, this))
-            _instance = null;
+        Interlocked.CompareExchange(ref _instance, null, this);
     }
 
     public static string? GetProcessPath(uint processId)
@@ -136,7 +135,7 @@ public sealed unsafe class ForegroundWatcher : IForegroundWatcher
         try
         {
             // A restored window isn't always the foreground one yet; ask Windows which one is.
-            _instance?.Update(eventType == PInvoke.EVENT_SYSTEM_FOREGROUND ? hwnd : PInvoke.GetForegroundWindow());
+            Volatile.Read(ref _instance)?.Update(eventType == PInvoke.EVENT_SYSTEM_FOREGROUND ? hwnd : PInvoke.GetForegroundWindow());
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

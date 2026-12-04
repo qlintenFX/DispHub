@@ -130,7 +130,9 @@ public sealed class ColorApplierTests : IDisposable
         // DispHub is off; f.lux or a calibration loader sets its own colours.
         GammaRamp theirs = RampBuilder.Build(new ColorSettings(TemperatureK: 5000));
         _backend.SetFromOutside(theirs);
+#pragma warning disable S2925 // Verifies no reapply occurs over the quick-check window.
         Thread.Sleep(2500); // past both quick checks after the change
+#pragma warning restore S2925
 
         Assert.Equal(2, _backend.SetCalls);
         Assert.True(theirs.ApproximatelyEquals(_backend.Ramps["\\\\.\\DISPLAY1"], 0));
@@ -203,7 +205,9 @@ public sealed class ColorApplierTests : IDisposable
         // Minutes without input: the laptop dims by writing a plain ramp at 60 % (and again every second).
         Interlocked.Exchange(ref idleMs, 200_000);
         _backend.SetFromOutside(GammaRamp.Identity().Scaled(0.6));
+#pragma warning disable S2925 // Verifies no reapply occurs while idle-dimmed.
         Thread.Sleep(1500);
+#pragma warning restore S2925
         Assert.Equal(1, _backend.SetCalls); // no fight, no flicker
 
         // The mouse moves: the profile is back straight away, and again right after the laptop's own undim.

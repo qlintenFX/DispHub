@@ -40,6 +40,7 @@ public static class ProgramInfo
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // Unreadable executable metadata; fall back to the file name.
         }
         return System.IO.Path.GetFileNameWithoutExtension(path);
     }

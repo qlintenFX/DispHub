@@ -82,9 +82,11 @@ public sealed class MonitorModesTests : IDisposable
         int switches = _backend.Switches;
 
         _modes.Apply(new Dictionary<string, ModeTarget>(), byHand: false);
+#pragma warning disable S2925 // Exercises the put-back grace timer before and after returning to the game.
         Thread.Sleep(PutBack / 5);
         _modes.Apply(Game, byHand: false);
         Thread.Sleep(PutBack * 2);
+#pragma warning restore S2925
 
         Assert.Equal(switches, _backend.Switches);
     }
