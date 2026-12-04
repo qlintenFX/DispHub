@@ -49,18 +49,10 @@ public sealed class SharedPresetTests
     [InlineData("  http://www.getdisphub.com/p?name=Night&t=3400 ")]
     [InlineData("getdisphub.com/p/?name=Night&t=3400")]
     [InlineData("HTTPS://GetDispHub.com/P/?name=Night&t=3400")]
-    public void TryParse_AcceptsTheWebPage(string text)
-    {
-        Assert.True(SharedPreset.TryParse(text, out SharedPreset? preset));
-        Assert.Equal("Night", preset.Name);
-        Assert.Equal(3400, preset.Color.TemperatureK);
-    }
-
-    [Theory]
     [InlineData("  disphub://preset?name=Night&t=3400  ")]
     [InlineData("preset?name=Night&t=3400")]
     [InlineData("DISPHUB://PRESET?name=Night&t=3400")]
-    public void TryParse_AcceptsCommonPastes(string text)
+    public void TryParse_AcceptsWebPageAndCommonPastes(string text)
     {
         Assert.True(SharedPreset.TryParse(text, out SharedPreset? preset));
         Assert.Equal("Night", preset.Name);

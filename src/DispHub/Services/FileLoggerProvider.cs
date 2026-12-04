@@ -64,6 +64,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // Log cleanup is best-effort and must never fail startup.
         }
     }
 

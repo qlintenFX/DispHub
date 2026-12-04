@@ -90,11 +90,11 @@ public static class Diagnostics
         text.AppendLine(nvidia is null ? "NVAPI: not available" : "NVAPI: loaded");
         if (nvidia is not null)
         {
-            foreach (MonitorInfo monitor in DisplayEnumerator.GetMonitors())
+            foreach (string deviceName in DisplayEnumerator.GetMonitors().Select(m => m.DeviceName))
             {
-                VibranceRange? range = nvidia.GetRange(monitor.DeviceName);
+                VibranceRange? range = nvidia.GetRange(deviceName);
                 text.AppendLine(CultureInfo.InvariantCulture,
-                    $"  {monitor.DeviceName}: {(range is { } r ? $"DVC {r.Min}..{r.Max} default {r.Default} current {nvidia.GetLevel(monitor.DeviceName)}" : "not driven by NVIDIA")}");
+                    $"  {deviceName}: {(range is { } r ? $"DVC {r.Min}..{r.Max} default {r.Default} current {nvidia.GetLevel(deviceName)}" : "not driven by NVIDIA")}");
             }
         }
 
@@ -105,11 +105,11 @@ public static class Diagnostics
         {
             IReadOnlyList<MonitorInfo> monitors = DisplayEnumerator.GetMonitors();
             amd.Refresh(monitors);
-            foreach (MonitorInfo monitor in monitors)
+            foreach (string deviceName in monitors.Select(m => m.DeviceName))
             {
-                VibranceRange? range = amd.GetRange(monitor.DeviceName);
+                VibranceRange? range = amd.GetRange(deviceName);
                 text.AppendLine(CultureInfo.InvariantCulture,
-                    $"  {monitor.DeviceName}: {(range is { } r ? $"saturation {r.Min}..{r.Max} default {r.Default} current {amd.GetLevel(monitor.DeviceName)}" : "not driven by AMD")}");
+                    $"  {deviceName}: {(range is { } r ? $"saturation {r.Min}..{r.Max} default {r.Default} current {amd.GetLevel(deviceName)}" : "not driven by AMD")}");
             }
         }
         return text.ToString();

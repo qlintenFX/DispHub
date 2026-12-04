@@ -29,7 +29,9 @@ public static class MemoryTrim
     public static void TrimNow()
     {
         GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+#pragma warning disable S1215 // Intentional idle memory compaction before trimming the tray app's working set.
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+#pragma warning restore S1215
         Platform.Shell.WindowHelpers.TrimWorkingSet();
     }
 }

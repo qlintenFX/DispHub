@@ -51,8 +51,8 @@ public sealed class UnlockedLicenseService : ILicenseService
 
     public event EventHandler? Changed
     {
-        add { }
-        remove { }
+        add { /* Always unlocked; never changes. */ }
+        remove { /* Always unlocked; never changes. */ }
     }
 
     public Task InitializeAsync() => Task.CompletedTask;

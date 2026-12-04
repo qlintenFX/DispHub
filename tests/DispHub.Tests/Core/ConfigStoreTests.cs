@@ -308,6 +308,7 @@ internal sealed class TempDirectory : IDisposable
         }
         catch (IOException)
         {
+            // Best-effort temp folder cleanup after tests.
         }
     }
 }

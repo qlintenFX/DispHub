@@ -111,7 +111,7 @@ public sealed class HotkeyBox : Button
         _recording = true;
         _hint = null;
         Focus();
-        RecordingChanged?.Invoke(this, true);
+        RecordingChanged?.Invoke(null, true);
         UpdateText();
     }
 
@@ -121,7 +121,7 @@ public sealed class HotkeyBox : Button
             return;
         _recording = false;
         _hint = null;
-        RecordingChanged?.Invoke(this, false);
+        RecordingChanged?.Invoke(null, false);
         UpdateText();
     }
 

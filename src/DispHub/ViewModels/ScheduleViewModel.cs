@@ -467,6 +467,7 @@ public sealed partial class ScheduleViewModel : PageViewModel
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
         {
+            // WinRT home region unavailable; fall back to the formatting region below.
         }
         return RegionInfo.CurrentRegion.TwoLetterISORegionName;
     }
@@ -485,7 +486,7 @@ public sealed partial class ScheduleViewModel : PageViewModel
     {
         (double r, double g, double b) = Blackbody.Multipliers(color.TemperatureK);
         double level = 128 * (1 + (color.Brightness / 100.0)) * Math.Pow(1 / Math.Max(color.Gamma, 0.3), 0.25);
-        byte C(double v) => (byte)Math.Clamp(Math.Round(v), 0, 255);
+        static byte C(double v) => (byte)Math.Clamp(Math.Round(v), 0, 255);
         return Color.FromRgb(C(level * r * 1.12), C(level * g * 1.04), C(level * b));
     }
 

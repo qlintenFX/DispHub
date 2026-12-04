@@ -215,12 +215,15 @@ public static partial class WindowHelpers
     private const int AccentDisabled = 0;
     private const int AccentAcrylicBlurBehind = 4;
 
+    [StructLayout(LayoutKind.Sequential)]
     private struct AccentPolicy
     {
         public int AccentState;
+#pragma warning disable S1144 // Required by the Win32 ACCENT_POLICY ABI layout.
         public int AccentFlags;
         public uint GradientColor;
         public int AnimationId;
+#pragma warning restore S1144
     }
 
     private unsafe struct WindowCompositionAttributeData

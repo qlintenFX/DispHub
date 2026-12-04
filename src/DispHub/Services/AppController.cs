@@ -802,8 +802,9 @@ public sealed class AppController : IDisposable
     private string UniqueName(string name)
     {
         string candidate = name;
-        for (int n = 2; Config.Profiles.Exists(p => string.Equals(p.Name, candidate, StringComparison.OrdinalIgnoreCase)); n++)
-            candidate = $"{name} {n}";
+        int n = 2;
+        while (Config.Profiles.Exists(p => string.Equals(p.Name, candidate, StringComparison.OrdinalIgnoreCase)))
+            candidate = $"{name} {n++}";
         return candidate;
     }
 

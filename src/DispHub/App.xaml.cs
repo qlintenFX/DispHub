@@ -464,7 +464,9 @@ public partial class App : Application
             // The Store version must be started through its app ID so it runs with its package identity.
             string? family = PackageInfo.IsPackaged ? global::Windows.ApplicationModel.Package.Current.Id.FamilyName : null;
             ProcessStartInfo start = family is not null
-                ? new ProcessStartInfo("explorer.exe", $"shell:AppsFolder\\{family}!DispHub")
+                ? new ProcessStartInfo(
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+                    $"shell:AppsFolder\\{family}!DispHub")
                 : new ProcessStartInfo(Environment.ProcessPath!);
             start.UseShellExecute = true;
             Process.Start(start);

@@ -123,7 +123,9 @@ public sealed class MonitorBrightnessTests : IDisposable
         WaitFor(() => _brightness.Levels[External.Key] == 70);
 
         _brightness.Apply(new Dictionary<string, int?>(game));
+#pragma warning disable S2925 // Verifies the worker does not overwrite the manual level.
         Thread.Sleep(200);
+#pragma warning restore S2925
         Assert.Equal(70, ExternalLevel);
 
         _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 40 });

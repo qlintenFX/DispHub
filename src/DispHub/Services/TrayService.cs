@@ -201,7 +201,9 @@ public sealed class TrayService : IDisposable
     {
         try
         {
+#pragma warning disable S4036 // Windows Settings URI scheme, not an executable resolved via PATH.
             Process.Start(new ProcessStartInfo("ms-settings:taskbar") { UseShellExecute = true });
+#pragma warning restore S4036
         }
         catch (System.ComponentModel.Win32Exception ex)
         {

@@ -54,6 +54,7 @@ on them. Thank you to the photographers.
 | Microsoft.Windows.SDK.BuildTools (makeappx, makepri) | Microsoft Software License | https://www.nuget.org/packages/Microsoft.Windows.SDK.BuildTools |
 | xUnit.net v3 | Apache-2.0 | https://github.com/xunit/xunit |
 | Microsoft.Extensions.TimeProvider.Testing | MIT | https://github.com/dotnet/extensions |
+| SonarAnalyzer.CSharp | LGPL-3.0-or-later | https://github.com/SonarSource/sonar-dotnet |
 
 The colour-temperature conversion uses the published Kim et al. (2002) approximation of the Planckian locus.
 

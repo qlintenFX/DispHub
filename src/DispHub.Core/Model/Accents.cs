@@ -60,7 +60,13 @@ public static class Accents
         if (d == 0)
             return (0, 0, l);
         double s = d / (1 - Math.Abs((2 * l) - 1));
-        double h = max == r ? ((g - b) / d % 6) : max == g ? ((b - r) / d) + 2 : ((r - g) / d) + 4;
+        double h;
+        if (r >= g && r >= b)
+            h = (g - b) / d % 6;
+        else if (g >= b)
+            h = ((b - r) / d) + 2;
+        else
+            h = ((r - g) / d) + 4;
         return (((h * 60) + 360) % 360, s, l);
     }
 
