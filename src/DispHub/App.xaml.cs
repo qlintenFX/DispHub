@@ -57,6 +57,7 @@ public partial class App : Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
+        WindowRendering.Start();
         base.OnStartup(e);
 
         // Before anything reads the settings or starts a log.
@@ -297,6 +298,7 @@ public partial class App : Application
     {
         if (_window is { } open)
             return open;
+        WindowRendering.LargeWindowOpening();
         _windowScope = _services!.CreateScope();
         MainWindow window = _windowScope.ServiceProvider.GetRequiredService<MainWindow>();
         window.Closed += (_, _) => OnMainWindowClosed(window);
@@ -312,6 +314,7 @@ public partial class App : Application
         QuickPanelViewModel viewModel = _services!.GetRequiredService<QuickPanelViewModel>();
         viewModel.OpenWindow = ShowMainWindow;
         var panel = new QuickPanel(viewModel);
+        WindowRendering.KeepOnCpu(panel);
         ThemeService theme = _services!.GetRequiredService<ThemeService>();
         panel.SourceInitialized += (_, _) => theme.Attach(panel, flyout: true);
         MemoryTrim.AfterHiding(panel);
@@ -328,6 +331,7 @@ public partial class App : Application
         // Before the window listens: it closes when the walkthrough finishes, and this must know the choice by then.
         bool tour = false;
         viewModel.Finished += (_, wanted) => tour = wanted;
+        WindowRendering.LargeWindowOpening();
         var window = new OnboardingWindow(viewModel);
         ThemeService theme = _services!.GetRequiredService<ThemeService>();
         window.SourceInitialized += (_, _) => theme.Attach(window);
@@ -337,6 +341,8 @@ public partial class App : Application
                 GetMainWindow().StartTour();
             else if (openWindowAfter)
                 ShowMainWindow();
+            // After the main window, if any, is on its way: the graphics card stays on for it.
+            WindowRendering.LargeWindowClosed();
         };
         window.Show();
         window.Activate();
@@ -443,6 +449,7 @@ public partial class App : Application
         _window = null;
         _windowScope?.Dispose();
         _windowScope = null;
+        WindowRendering.LargeWindowClosed();
         // The pages' pictures and program icons; the quick panel renders what it needs when it next opens.
         ColorPreview.Release();
         AppIcons.Release();
