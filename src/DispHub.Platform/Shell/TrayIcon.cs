@@ -43,10 +43,13 @@ public sealed class TrayIcon : IDisposable
 
     private readonly HWND _owner;
     private readonly ILogger _logger;
+    private readonly Lock _tooltipGate = new();
     private byte[] _icoFile;
     private HICON _icon;
     private string _tooltip = "DispHub";
     private bool _added;
+    private bool _tooltipPending;
+    private bool _tooltipRunning;
 
     public TrayIcon(nint ownerWindow, byte[] icoFile, ILogger logger)
     {
@@ -74,17 +77,33 @@ public sealed class TrayIcon : IDisposable
         data.Anonymous.uVersion = PInvoke.NOTIFYICON_VERSION_4;
         if (!PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_SETVERSION, in data))
             _logger.LogWarning("The notification area didn't accept version 4 callbacks");
-        _added = true;
+        lock (_tooltipGate)
+            _added = true;
         return true;
     }
 
     public void SetTooltip(string text)
     {
         string clipped = text.Length > 127 ? text[..127] : text;
-        if (string.Equals(_tooltip, clipped, StringComparison.Ordinal))
-            return;
-        _tooltip = clipped;
-        Modify(NOTIFY_ICON_DATA_FLAGS.NIF_TIP | NOTIFY_ICON_DATA_FLAGS.NIF_SHOWTIP);
+        bool start = false;
+        lock (_tooltipGate)
+        {
+            if (string.Equals(_tooltip, clipped, StringComparison.Ordinal))
+                return;
+            _tooltip = clipped;
+            if (!_added)
+                return;
+            _tooltipPending = true;
+            if (!_tooltipRunning)
+            {
+                _tooltipRunning = true;
+                start = true;
+            }
+        }
+        // Shell_NotifyIcon does synchronous IPC to explorer.exe, which is often busy during Alt+Tab or taskbar clicks;
+        // sending tooltip updates off the UI thread keeps the WinEvent hook loop responsive.
+        if (start)
+            ThreadPool.UnsafeQueueUserWorkItem(static state => ((TrayIcon)state!).FlushTooltip(), this);
     }
 
     /// <summary>Switches to another icon, e.g. the paused one.</summary>
@@ -150,11 +169,36 @@ public sealed class TrayIcon : IDisposable
 
     private void Delete()
     {
-        if (!_added)
-            return;
+        lock (_tooltipGate)
+        {
+            if (!_added)
+                return;
+            _added = false;
+            _tooltipPending = false;
+        }
         NOTIFYICONDATAW data = Data(0);
         PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_DELETE, in data);
-        _added = false;
+    }
+
+    private void FlushTooltip()
+    {
+        while (true)
+        {
+            string tip;
+            lock (_tooltipGate)
+            {
+                if (!_added || !_tooltipPending)
+                {
+                    _tooltipRunning = false;
+                    return;
+                }
+                tip = _tooltip;
+                _tooltipPending = false;
+            }
+            NOTIFYICONDATAW data = TooltipData(tip);
+            if (!PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_MODIFY, in data))
+                _logger.LogDebug("Couldn't update the notification icon tooltip");
+        }
     }
 
     private void Modify(NOTIFY_ICON_DATA_FLAGS flags)
@@ -166,15 +210,30 @@ public sealed class TrayIcon : IDisposable
             _logger.LogDebug("Couldn't update the notification icon");
     }
 
-    private unsafe NOTIFYICONDATAW Data(NOTIFY_ICON_DATA_FLAGS flags) => new()
+    private unsafe NOTIFYICONDATAW Data(NOTIFY_ICON_DATA_FLAGS flags)
+    {
+        string tip;
+        lock (_tooltipGate)
+            tip = _tooltip;
+        return new()
+        {
+            cbSize = (uint)sizeof(NOTIFYICONDATAW),
+            hWnd = _owner,
+            uID = IconId,
+            uFlags = flags,
+            uCallbackMessage = CallbackMessage,
+            hIcon = _icon,
+            szTip = tip,
+        };
+    }
+
+    private unsafe NOTIFYICONDATAW TooltipData(string tip) => new()
     {
         cbSize = (uint)sizeof(NOTIFYICONDATAW),
         hWnd = _owner,
         uID = IconId,
-        uFlags = flags,
-        uCallbackMessage = CallbackMessage,
-        hIcon = _icon,
-        szTip = _tooltip,
+        uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_TIP | NOTIFY_ICON_DATA_FLAGS.NIF_SHOWTIP,
+        szTip = tip,
     };
 
     private unsafe void LoadIcon()

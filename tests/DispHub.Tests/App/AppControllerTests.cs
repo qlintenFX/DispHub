@@ -306,6 +306,44 @@ public sealed class AppControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task AppRule_RevertsWhenForegroundClearsOnMinimise()
+    {
+        await _license.PurchaseProAsync(0);
+        _app.Config.AppRules.Add(new AppRule { Executable = "cs2.exe", ProfileId = Gaming.Id });
+        _app.SettingsChanged();
+
+        _foreground.Switch(@"C:\Games\cs2.exe");
+        _app.OnForegroundChanged();
+        Assert.Equal(Gaming.Id, _app.Current!.ProfileId);
+
+        _foreground.Switch(null);
+        _app.OnForegroundChanged();
+        Assert.Equal(Standard.Id, _app.Current.ProfileId);
+    }
+
+    [Fact]
+    public void ForegroundBurst_CoalescesOnDispatcher()
+    {
+        _app.Config.AppRules.Add(new AppRule { Executable = "cs2.exe", ProfileId = Gaming.Id });
+        _app.SettingsChanged();
+        int appliesBefore = _colors.ApplyCalls;
+
+        // Several rapid foreground notifications before the dispatcher pumps coalesce into one evaluation.
+        _foreground.Notify(@"C:\Games\cs2.exe");
+        _foreground.Notify(@"C:\Windows\explorer.exe");
+        _foreground.Notify(@"C:\Games\cs2.exe");
+
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        _ = System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Background,
+            new Action(() => frame.Continue = false));
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+
+        Assert.Equal(Gaming.Id, _app.Current!.ProfileId);
+        Assert.Equal(appliesBefore + 1, _colors.ApplyCalls);
+    }
+
+    [Fact]
     public async Task ManualPickDuringAppRule_LastsUntilTheAppLosesFocus()
     {
         await _license.PurchaseProAsync(0);
@@ -503,6 +541,7 @@ public sealed class AppControllerTests : IDisposable
     internal sealed class FakeColors : IColorApplier
     {
         public MonitorTargets? Last { get; private set; }
+        public int ApplyCalls { get; private set; }
         public bool Restored { get; private set; }
 
         public IReadOnlyList<MonitorStatus> Monitors { get; } =
@@ -524,7 +563,11 @@ public sealed class AppControllerTests : IDisposable
         {
         }
 
-        public void Apply(MonitorTargets targets) => Last = targets;
+        public void Apply(MonitorTargets targets)
+        {
+            ApplyCalls++;
+            Last = targets;
+        }
 
         public void RefreshDisplays()
         {
@@ -665,13 +708,15 @@ public sealed class AppControllerTests : IDisposable
     {
         public string? Current { get; private set; }
 
-        public event EventHandler? Changed
-        {
-            add { /* Unused in test fake. */ }
-            remove { /* Unused in test fake. */ }
-        }
+        public event EventHandler? Changed;
 
-        public void Switch(string path) => Current = path;
+        public void Switch(string? path) => Current = path;
+
+        public void Notify(string? path)
+        {
+            Current = path;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
 
         public void Start()
         {

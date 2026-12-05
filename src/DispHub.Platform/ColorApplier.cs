@@ -249,7 +249,10 @@ public sealed class ColorApplier : IColorApplier
 
         while (true)
         {
-            _wake.WaitOne(UntilNextCheck());
+            if (HasPendingWork())
+                _wake.WaitOne(0);
+            else
+                _wake.WaitOne(UntilNextCheck());
 
             MonitorTargets requested;
             bool apply, newTarget, refresh, reapply, stopping;
@@ -360,15 +363,25 @@ public sealed class ColorApplier : IColorApplier
         var seenDevices = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (MonitorInfo monitor in _monitors)
         {
+            if (HasPendingWork())
+                return;
             // In clone mode several monitors share one GDI device; the first one decides.
             if (!seenDevices.Add(monitor.DeviceName))
                 continue;
 
             ColorSettings? settings = requested.For(monitor.Key);
             ApplyGamma(monitor, settings);
+            if (HasPendingWork())
+                return;
             ApplyVibrance(monitor, settings);
         }
         PublishStatus();
+    }
+
+    private bool HasPendingWork()
+    {
+        lock (_gate)
+            return _pendingApply || _pendingRefresh || _pendingReapply || _pendingRestore is not null || _stopping;
     }
 
     private void ApplyGamma(MonitorInfo monitor, ColorSettings? settings)
