@@ -1,6 +1,7 @@
 // Copyright (c) 2026 The DispHub Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -25,17 +26,28 @@ public static class ProgramInfo
         "StartMenuExperienceHost.exe", "SearchHost.exe", "LockApp.exe",
     };
 
+    private const int MaxCachedNames = 128;
+    private static readonly ConcurrentDictionary<string, string> DisplayNames = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The program's own name ("Google Chrome"), falling back to its file name.</summary>
     public static string DisplayName(string path)
     {
+        if (DisplayNames.TryGetValue(path, out string? cached))
+            return cached;
         try
         {
             if (File.Exists(path))
             {
                 FileVersionInfo info = FileVersionInfo.GetVersionInfo(path);
                 string? name = !string.IsNullOrWhiteSpace(info.FileDescription) ? info.FileDescription : info.ProductName;
-                if (!string.IsNullOrWhiteSpace(name))
-                    return name.Trim();
+                string resolved = !string.IsNullOrWhiteSpace(name) ? name.Trim() : System.IO.Path.GetFileNameWithoutExtension(path);
+                if (System.IO.Path.IsPathRooted(path))
+                {
+                    if (DisplayNames.Count >= MaxCachedNames)
+                        DisplayNames.Clear();
+                    DisplayNames[path] = resolved;
+                }
+                return resolved;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

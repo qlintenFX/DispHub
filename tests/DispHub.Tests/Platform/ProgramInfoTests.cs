@@ -35,4 +35,16 @@ public sealed class ProgramInfoTests
             ProgramInfo.DestroyIcon(icon);
         }
     }
+
+    [Fact]
+    public void DisplayName_ReturnsConsistentNameForExistingExecutable()
+    {
+        string self = Environment.ProcessPath!;
+
+        string first = ProgramInfo.DisplayName(self);
+        string second = ProgramInfo.DisplayName(self);
+
+        Assert.False(string.IsNullOrWhiteSpace(first));
+        Assert.Equal(first, second);
+    }
 }

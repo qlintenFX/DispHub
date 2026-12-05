@@ -315,6 +315,39 @@ public sealed class ColorApplierTests : IDisposable
         Assert.Equal(Timeout.InfiniteTimeSpan, applier.UntilNextCheck());
     }
 
+    [Fact]
+    public void Apply_NewerTargetMidPass_AbortsStaleDriverCalls()
+    {
+        using var entered = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+        var backend = new PreemptionBackend(entered, release);
+        using var applier = new ColorApplier(backend, Path.Combine(_dir.Path, "preempt.json"), NullLogger<ColorApplier>.Instance, idleTime: () => TimeSpan.Zero);
+        applier.Start();
+        WaitFor(() => applier.Monitors.Count == 2);
+
+        var standard = new MonitorTargets(new Dictionary<string, ColorSettings?>(), ColorSettings.Neutral);
+        var gaming = new MonitorTargets(new Dictionary<string, ColorSettings?>(), new ColorSettings(Gamma: 1.2, Vibrance: 80));
+
+        applier.Apply(standard);
+        WaitFor(() => backend.SetCalls == 2);
+
+        // Start a switch to Gaming and block inside the first monitor's SetRamp, then switch right back to Standard.
+        backend.BlockNextSet = true;
+        applier.Apply(gaming);
+        Assert.True(entered.Wait(Wait, TestContext.Current.CancellationToken));
+
+        applier.Apply(standard);
+        release.Set();
+
+        // Monitor 1 gets Gaming then Standard; Monitor 2 and vibrance are never touched for the superseded Gaming target.
+        WaitFor(() => backend.SetCalls == 4);
+        int display2Sets = backend.CountSets("\\\\.\\DISPLAY2");
+        applier.RestoreAll(Wait);
+
+        Assert.Equal(0, backend.VibranceSetCalls);
+        Assert.Equal(1, display2Sets); // only the initial Standard pass touched Monitor 2
+    }
+
     private void Apply(ColorSettings settings) =>
         _applier.Apply(new MonitorTargets(new Dictionary<string, ColorSettings?>(), settings));
 
@@ -399,6 +432,90 @@ public sealed class ColorApplierTests : IDisposable
 
         public void Dispose()
         {
+        }
+    }
+
+    private sealed class PreemptionBackend(ManualResetEventSlim entered, ManualResetEventSlim release) : IDisplayBackend
+    {
+        private readonly Dictionary<string, GammaRamp> _ramps = new()
+        {
+            ["\\\\.\\DISPLAY1"] = GammaRamp.Identity(),
+            ["\\\\.\\DISPLAY2"] = GammaRamp.Identity(),
+        };
+
+        private readonly CountingVibrance _vibrance = new();
+        private int _setCalls;
+
+        public bool BlockNextSet { get; set; }
+        public int SetCalls => Volatile.Read(ref _setCalls);
+        public int VibranceSetCalls => _vibrance.SetCalls;
+        private readonly List<string> _appliedDevices = [];
+        public IVibranceProvider Vibrance => _vibrance;
+
+        public int CountSets(string deviceName)
+        {
+            lock (_ramps)
+                return _appliedDevices.Count(d => string.Equals(d, deviceName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        public void Initialize()
+        {
+        }
+
+        public IReadOnlyList<MonitorInfo> GetMonitors() =>
+        [
+            new MonitorInfo("m1", "\\\\.\\DISPLAY1", "Mon1", true, false, false, "TST0001"),
+            new MonitorInfo("m2", "\\\\.\\DISPLAY2", "Mon2", false, false, false, "TST0002"),
+        ];
+
+        public GammaRamp? GetRamp(string deviceName)
+        {
+            lock (_ramps)
+                return _ramps[deviceName].Clone();
+        }
+
+        public GammaResult SetRamp(string deviceName, GammaRamp ramp)
+        {
+            if (BlockNextSet)
+            {
+                BlockNextSet = false;
+                entered.Set();
+                release.Wait(Wait);
+            }
+            lock (_ramps)
+            {
+                _ramps[deviceName] = ramp.Clone();
+                _appliedDevices.Add(deviceName);
+            }
+            Interlocked.Increment(ref _setCalls);
+            return GammaResult.Applied;
+        }
+
+        public RampLimits GetRampLimits() => RampLimits.Default;
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class CountingVibrance : IVibranceProvider
+        {
+            private int _setCalls;
+            public int SetCalls => Volatile.Read(ref _setCalls);
+            public string Vendor => "Test";
+            public void Refresh(IReadOnlyList<MonitorInfo> monitors)
+            {
+            }
+            public VibranceRange? GetRange(string deviceName) => new VibranceRange(0, 63, 0);
+            public int? GetLevel(string deviceName) => 0;
+            public bool SetLevel(string deviceName, int level)
+            {
+                if (level != 0)
+                    Interlocked.Increment(ref _setCalls);
+                return true;
+            }
+            public void Dispose()
+            {
+            }
         }
     }
 }

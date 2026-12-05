@@ -59,6 +59,7 @@ public sealed class AppController : IDisposable
     private ManualOverride? _manual;
     private bool _onBattery;
     private bool _savePending;
+    private int _foregroundPending;
     private bool _disposed;
 
     public AppController(
@@ -107,7 +108,7 @@ public sealed class AppController : IDisposable
             });
             _modes.OriginalsChanged += (_, originals) => _dispatcher.BeginInvoke(() => KeepOriginalModes(originals));
         }
-        _foreground.Changed += (_, _) => _dispatcher.BeginInvoke(OnForegroundChanged);
+        _foreground.Changed += (_, _) => ScheduleForegroundChange();
         _license.Changed += (_, _) => _dispatcher.BeginInvoke(OnLicenceChanged);
     }
 
@@ -519,12 +520,25 @@ public sealed class AppController : IDisposable
 
     public void OnDisplayChanged() => _colors.RefreshDisplays();
 
+    private void ScheduleForegroundChange()
+    {
+        if (Interlocked.Exchange(ref _foregroundPending, 1) == 0)
+            _dispatcher.BeginInvoke(DispatcherPriority.Send, ProcessForegroundChange);
+    }
+
+    private void ProcessForegroundChange()
+    {
+        Interlocked.Exchange(ref _foregroundPending, 0);
+        OnForegroundChanged();
+    }
+
     internal void OnForegroundChanged()
     {
-        LearnRulePath();
+        // Evaluate first so the colour thread wakes before any disk check (LearnRulePath) or UI refresh.
         // Only re-evaluate when it can matter, so switching windows costs nothing without app rules.
         if (Config.AppRules.Count > 0 || _manual is not null)
             Evaluate(ChangeSource.Automation);
+        LearnRulePath();
         ForegroundChanged?.Invoke(this, EventArgs.Empty);
     }
 
