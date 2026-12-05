@@ -40,6 +40,16 @@ public static class ColorPreview
     public static BitmapSource Render(ColorSettings settings) => Render(Picture, settings);
 
     /// <summary>
+    /// Lets go of the decoded photos and rendered previews (a few megabytes once Settings has shown every photo).
+    /// Called when the main window closes; what's still shown stays, and the rest is made again when needed.
+    /// </summary>
+    public static void Release()
+    {
+        Cache.Clear();
+        Sources.Clear();
+    }
+
+    /// <summary>
     /// The picture large (960 by 600) under the clear glass panel that holds DispHub's wordmark, for the Home page.
     /// The glass is part of the picture before the profile's colours, as it would be on the screen.
     /// </summary>
@@ -92,7 +102,7 @@ public static class ColorPreview
         bool glass = picture.EndsWith(Glass, StringComparison.Ordinal);
         string file = glass ? picture[..^Glass.Length] : picture;
         var decoder = BitmapDecoder.Create(
-            new Uri($"pack://application:,,,/Assets/Previews/{file}.jpg"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            new Uri($"pack://application:,,,/DispHub;component/Assets/Previews/{file}.jpg"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         var converted = new FormatConvertedBitmap(decoder.Frames[0], PixelFormats.Bgra32, null, 0);
         int width = converted.PixelWidth, height = converted.PixelHeight;
         byte[] pixels = new byte[width * height * 4];

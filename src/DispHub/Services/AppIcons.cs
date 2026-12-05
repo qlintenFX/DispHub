@@ -10,7 +10,7 @@ using DispHub.Platform.Shell;
 
 namespace DispHub.Services;
 
-/// <summary>Program icons for the Apps page, extracted once per program.</summary>
+/// <summary>Program icons for the Apps page, extracted once per program while the main window is open.</summary>
 public static class AppIcons
 {
     private static readonly Dictionary<string, ImageSource?> Cache = new(StringComparer.OrdinalIgnoreCase);
@@ -31,6 +31,9 @@ public static class AppIcons
             image = ToImage(ProgramInfo.ExtractIcon(found, 64));
         return Cache[path] = image ?? Generic.Value;
     }
+
+    /// <summary>Lets go of the icons when the main window closes.</summary>
+    public static void Release() => Cache.Clear();
 
     private static BitmapSource? ToImage(nint icon)
     {

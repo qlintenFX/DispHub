@@ -30,7 +30,7 @@ public sealed partial class AboutViewModel : PageViewModel
         _app = app;
         _license = license;
         _upgrade = upgrade;
-        _app.LicenceChanged += (_, _) => RefreshLicense();
+        Events.On(h => _app.LicenceChanged += h, h => _app.LicenceChanged -= h, (_, _) => RefreshLicense());
         RefreshLicense();
     }
 

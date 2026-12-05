@@ -22,7 +22,6 @@ public sealed partial class ProfilesViewModel : PageViewModel
 {
     private readonly AppController _app;
     private readonly IUpgradeService _upgrade;
-    private bool _externalReset;
     private bool _mirroringSelection;
 
     public ProfilesViewModel(AppController app, IUpgradeService upgrade)
@@ -31,22 +30,18 @@ public sealed partial class ProfilesViewModel : PageViewModel
         _app = app;
         _upgrade = upgrade;
         Editor = new ProfileEditorViewModel(app, upgrade);
-        _app.ConfigChanged += (_, _) => Rebuild();
-        _app.StateChanged += (_, _) => Refresh();
-        _app.PowerChanged += (_, _) => Refresh();
-        _app.ProfileEdited += (_, id) =>
+        Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) => Rebuild());
+        Events.On<ChangeSource>(h => _app.StateChanged += h, h => _app.StateChanged -= h, (_, _) => Refresh());
+        Events.On(h => _app.PowerChanged += h, h => _app.PowerChanged -= h, (_, _) => Refresh());
+        Events.On<Guid>(h => _app.ProfileEdited += h, h => _app.ProfileEdited -= h, (_, id) =>
         {
             if (Profiles.FirstOrDefault(p => p.Id == id) is { } item && _app.FindProfile(id) is { } profile)
                 item.Update(profile, item.IsActive, _app.HotkeyFailure(id), item.IsLocked);
-        };
-        _app.MonitorsChanged += (_, _) => RefreshWarnings();
-        _app.MonitorLevelsChanged += (_, _) => Editor.RefreshHardware();
-        _app.ModeAbilitiesChanged += (_, _) => Editor.RefreshHardware();
-        _app.ExternalResetDetected += (_, _) =>
-        {
-            _externalReset = true;
-            RefreshWarnings();
-        };
+        });
+        Events.On(h => _app.MonitorsChanged += h, h => _app.MonitorsChanged -= h, (_, _) => RefreshWarnings());
+        Events.On(h => _app.MonitorLevelsChanged += h, h => _app.MonitorLevelsChanged -= h, (_, _) => Editor.RefreshHardware());
+        Events.On(h => _app.ModeAbilitiesChanged += h, h => _app.ModeAbilitiesChanged -= h, (_, _) => Editor.RefreshHardware());
+        Events.On(h => _app.ExternalResetDetected += h, h => _app.ExternalResetDetected -= h, (_, _) => RefreshWarnings());
         Rebuild();
     }
 
@@ -326,7 +321,7 @@ public sealed partial class ProfilesViewModel : PageViewModel
                 Wpf.Ui.Controls.InfoBarSeverity.Informational));
         }
 
-        if (_externalReset)
+        if (_app.HasExternalReset)
         {
             Warnings.Add(new WarningViewModel(
                 Loc.Get("Warning_ResetTitle"),

@@ -78,7 +78,13 @@ public sealed class SimulatedDisplayBackend(IDisplayBackend real, SimulatedMonit
 
     public IReadOnlyList<MonitorInfo> GetMonitors() => [.. real.GetMonitors(), monitor.Info];
 
-    public GammaRamp? GetRamp(string deviceName) => SimulatedMonitor.Is(deviceName) ? monitor.Ramp : real.GetRamp(deviceName);
+    public bool TryGetRamp(string deviceName, GammaRamp ramp)
+    {
+        if (!SimulatedMonitor.Is(deviceName))
+            return real.TryGetRamp(deviceName, ramp);
+        monitor.Ramp.CopyTo(ramp);
+        return true;
+    }
 
     public GammaResult SetRamp(string deviceName, GammaRamp ramp)
     {

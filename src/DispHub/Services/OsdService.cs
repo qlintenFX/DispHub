@@ -52,6 +52,7 @@ public sealed class OsdService(AppController app, ThemeService theme)
         {
             _window = new OsdWindow();
             _window.SourceInitialized += (_, _) => theme.Attach(_window, flyout: true);
+            MemoryTrim.AfterHiding(_window);
         }
         return _window;
     }

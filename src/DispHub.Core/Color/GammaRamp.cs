@@ -47,6 +47,12 @@ public sealed class GammaRamp
 
     public GammaRamp Clone() => new((ushort[])_values.Clone());
 
+    public void CopyTo(GammaRamp destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        _values.CopyTo(destination._values, 0);
+    }
+
     /// <summary>The same ramp at <paramref name="factor"/> of its brightness, e.g. to dim a profile.</summary>
     public GammaRamp Scaled(double factor)
     {

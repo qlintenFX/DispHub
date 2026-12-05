@@ -16,7 +16,12 @@ public interface IDisplayBackend : IDisposable
 
     IReadOnlyList<MonitorInfo> GetMonitors();
 
-    GammaRamp? GetRamp(string deviceName);
+    /// <summary>
+    /// Reads the monitor's ramp into <paramref name="ramp"/>; false when it has none or the call failed. The colour
+    /// thread reads ramps several times a second while nobody is at the PC, into the same ramp each time, so those
+    /// checks don't allocate.
+    /// </summary>
+    bool TryGetRamp(string deviceName, GammaRamp ramp);
 
     GammaResult SetRamp(string deviceName, GammaRamp ramp);
 
@@ -45,7 +50,7 @@ public sealed class WindowsDisplayBackend : IDisplayBackend
 
     public IReadOnlyList<MonitorInfo> GetMonitors() => DisplayEnumerator.GetMonitors();
 
-    public GammaRamp? GetRamp(string deviceName) => GdiGamma.TryGet(deviceName);
+    public bool TryGetRamp(string deviceName, GammaRamp ramp) => GdiGamma.TryGet(deviceName, ramp);
 
     public GammaResult SetRamp(string deviceName, GammaRamp ramp) => GdiGamma.Set(deviceName, ramp);
 

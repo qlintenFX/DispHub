@@ -125,6 +125,7 @@ public sealed class ColorApplier : IColorApplier
     private RestoreJournalData _journal = new();
     private List<MonitorInfo> _monitors = [];
     private readonly Dictionary<string, GammaRamp> _appliedRamps = new(StringComparer.OrdinalIgnoreCase);
+    private readonly GammaRamp _readBack = new();
     private readonly Dictionary<string, int> _appliedVibrance = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, MonitorColorState> _states = new(StringComparer.OrdinalIgnoreCase);
     private readonly Queue<DateTimeOffset> _externalResets = new();
@@ -284,8 +285,7 @@ public sealed class ColorApplier : IColorApplier
                 }
                 else
                 {
-                    DateTimeOffset now = _time.GetUtcNow();
-                    _quickChecks.RemoveAll(t => t <= now);
+                    RemovePastQuickChecks();
                     Watchdog(requested);
                 }
             }
@@ -303,6 +303,17 @@ public sealed class ColorApplier : IColorApplier
         _backoffUntil = default;
         _externalResets.Clear();
         ScheduleQuickChecks();
+    }
+
+    /// <summary>Without a lambda: this runs every 30 ms while nobody is at the PC, and shouldn't allocate.</summary>
+    private void RemovePastQuickChecks()
+    {
+        DateTimeOffset now = _time.GetUtcNow();
+        for (int i = _quickChecks.Count - 1; i >= 0; i--)
+        {
+            if (_quickChecks[i] <= now)
+                _quickChecks.RemoveAt(i);
+        }
     }
 
     private void ScheduleQuickChecks()
@@ -482,8 +493,8 @@ public sealed class ColorApplier : IColorApplier
         if (entry.Ramp is not null)
             return true;
 
-        GammaRamp? current = _backend.GetRamp(monitor.DeviceName);
-        if (current is null)
+        var current = new GammaRamp();
+        if (!_backend.TryGetRamp(monitor.DeviceName, current))
             return false;
 
         // A broken ramp (e.g. left flat or inverted by a crashed tool) is replaced by identity, and so is a laptop's
@@ -596,20 +607,23 @@ public sealed class ColorApplier : IColorApplier
             return;
         _lastRampCheck = now;
 
-        GammaRamp? changed = null;
+        // The first monitor whose ramp isn't ours any more, read into _readBack.
+        bool changed = false;
         foreach (MonitorInfo monitor in _monitors)
         {
             if (!_watched.Contains(monitor.Key) || !_appliedRamps.TryGetValue(monitor.Key, out GammaRamp? ramp))
                 continue;
-            GammaRamp? current = _backend.GetRamp(monitor.DeviceName);
-            if (current is not null && !current.ApproximatelyEquals(ramp, 512))
-                changed = current;
+            if (_backend.TryGetRamp(monitor.DeviceName, _readBack) && !_readBack.ApproximatelyEquals(ramp, 512))
+            {
+                changed = true;
+                break;
+            }
         }
 
-        if (changed is null)
+        if (!changed)
             return;
 
-        if (idle >= IdleForDimming && changed.DimFactor() is not null)
+        if (idle >= IdleForDimming && _readBack.DimFactor() is not null)
         {
             _dimmedByOther = true;
             _logger.LogInformation("The screen was dimmed while idle (power saving); the profile comes back with the next input");

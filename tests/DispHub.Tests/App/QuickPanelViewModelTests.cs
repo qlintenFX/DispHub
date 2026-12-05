@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DispHub.Tests.App;
 
+[Collection(PreviewTests.Previews)]
 public sealed class QuickPanelViewModelTests : IDisposable
 {
     private readonly TempDirectory _dir = new();
@@ -30,6 +31,22 @@ public sealed class QuickPanelViewModelTests : IDisposable
         _app.Dispose();
         _dir.Dispose();
     }
+
+    [Fact]
+    public void HiddenPanel_LeavesItsPreviewsAlone_AndCatchesUpWhenItOpens() => PreviewTests.OnSta(() =>
+    {
+        Guid night = _app.Config.Profiles[2].Id;
+
+        _app.ActivateProfile(night, ChangeSource.Tray);
+        Assert.Empty(_panel.Profiles);
+
+        _panel.IsOpen = true;
+        _panel.Refresh();
+        Assert.True(_panel.Profiles.Single(p => p.Id == night).IsActive);
+
+        _app.ActivateProfile(_app.Config.Profiles[0].Id, ChangeSource.Tray);
+        Assert.True(_panel.Profiles[0].IsActive);
+    });
 
     [Fact]
     public void WarmthSlider_IsAtTheLeft_ForNeutralColours()
