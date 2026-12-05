@@ -14,7 +14,7 @@ using DispHub.Services;
 
 namespace DispHub.ViewModels;
 
-public sealed partial class AboutViewModel : PageViewModel
+public sealed partial class AboutViewModel : PageViewModel, IDisposable
 {
 #pragma warning disable S1075 // Public project repository URL for links in the desktop app.
     public const string RepositoryUrl = "https://github.com/qlintenFX/DispHub";
@@ -23,6 +23,7 @@ public sealed partial class AboutViewModel : PageViewModel
     private readonly AppController _app;
     private readonly ILicenseService _license;
     private readonly IUpgradeService _upgrade;
+    private bool _disposed;
 
     public AboutViewModel(AppController app, ILicenseService license, IUpgradeService upgrade)
         : base(Loc.Get("Nav_About"), Wpf.Ui.Controls.SymbolRegular.Info24)
@@ -30,9 +31,20 @@ public sealed partial class AboutViewModel : PageViewModel
         _app = app;
         _license = license;
         _upgrade = upgrade;
-        _app.LicenceChanged += (_, _) => RefreshLicense();
+        _app.LicenceChanged += OnLicenceChanged;
         RefreshLicense();
     }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _app.LicenceChanged -= OnLicenceChanged;
+        Tips.Clear();
+    }
+
+    private void OnLicenceChanged(object? sender, EventArgs e) => RefreshLicense();
 
     public static string Version { get; } =
         typeof(AboutViewModel).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "1.0.0";

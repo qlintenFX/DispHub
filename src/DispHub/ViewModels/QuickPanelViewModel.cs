@@ -16,20 +16,40 @@ namespace DispHub.ViewModels;
 /// The panel that opens from the notification area: switch profile, pause, and nudge brightness and warmth of what's
 /// on screen, without opening the main window.
 /// </summary>
-public sealed partial class QuickPanelViewModel : ObservableObject
+public sealed partial class QuickPanelViewModel : ObservableObject, IDisposable
 {
     private readonly AppController _app;
     private bool _loading;
+    private bool _disposed;
     private Guid? _adjusting;
 
     public QuickPanelViewModel(AppController app)
     {
         _app = app;
-        _app.StateChanged += (_, _) => Refresh();
-        _app.ConfigChanged += (_, _) => Refresh();
-        _app.ProfileEdited += (_, _) => Refresh();
-        _app.PowerChanged += (_, _) => Refresh();
+        _app.StateChanged += OnStateChanged;
+        _app.ConfigChanged += OnAppChanged;
+        _app.ProfileEdited += OnProfileEdited;
+        _app.PowerChanged += OnAppChanged;
     }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _app.StateChanged -= OnStateChanged;
+        _app.ConfigChanged -= OnAppChanged;
+        _app.ProfileEdited -= OnProfileEdited;
+        _app.PowerChanged -= OnAppChanged;
+        OpenWindow = null;
+        Profiles.Clear();
+    }
+
+    private void OnStateChanged(object? sender, ChangeSource source) => Refresh();
+
+    private void OnAppChanged(object? sender, EventArgs e) => Refresh();
+
+    private void OnProfileEdited(object? sender, Guid id) => Refresh();
 
     /// <summary>Opens the main window; set by the tray.</summary>
     public Action? OpenWindow { get; set; }

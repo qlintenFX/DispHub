@@ -18,26 +18,48 @@ namespace DispHub.ViewModels;
 /// Per-app profiles: while a program is in front its profile applies; switching away brings the normal one back.
 /// Shows what's in front right now, and picks programs from the ones that are running.
 /// </summary>
-public sealed partial class AppsViewModel : PageViewModel
+public sealed partial class AppsViewModel : PageViewModel, IDisposable
 {
     private readonly AppController _app;
     private readonly IUpgradeService _upgrade;
     private bool _ownChange;
+    private bool _disposed;
 
     public AppsViewModel(AppController app, IUpgradeService upgrade)
         : base(Loc.Get("Nav_Apps"), Wpf.Ui.Controls.SymbolRegular.AppsList24)
     {
         _app = app;
         _upgrade = upgrade;
-        _app.ConfigChanged += (_, _) =>
-        {
-            if (!_ownChange)
-                Load();
-        };
-        _app.ForegroundChanged += (_, _) => RefreshForeground();
-        _app.StateChanged += (_, _) => RefreshForeground();
+        _app.ConfigChanged += OnConfigChanged;
+        _app.ForegroundChanged += OnForegroundChanged;
+        _app.StateChanged += OnStateChanged;
         Load();
     }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _app.ConfigChanged -= OnConfigChanged;
+        _app.ForegroundChanged -= OnForegroundChanged;
+        _app.StateChanged -= OnStateChanged;
+        Rules.Clear();
+        ProfileChoices.Clear();
+        RunningApps.Clear();
+        _running = [];
+        ForegroundIcon = null;
+    }
+
+    private void OnConfigChanged(object? sender, EventArgs e)
+    {
+        if (!_ownChange)
+            Load();
+    }
+
+    private void OnForegroundChanged(object? sender, EventArgs e) => RefreshForeground();
+
+    private void OnStateChanged(object? sender, ChangeSource source) => RefreshForeground();
 
     public ObservableCollection<AppRuleItem> Rules { get; } = [];
     public ObservableCollection<ProfileChoice> ProfileChoices { get; } = [];

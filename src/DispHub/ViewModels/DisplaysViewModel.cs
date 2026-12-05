@@ -15,26 +15,46 @@ using DispHub.Services;
 namespace DispHub.ViewModels;
 
 /// <summary>Every connected display: what's on it, any problem worth knowing, and whether DispHub changes it.</summary>
-public sealed partial class DisplaysViewModel : PageViewModel
+public sealed partial class DisplaysViewModel : PageViewModel, IDisposable
 {
     private readonly AppController _app;
     private readonly IUpgradeService _upgrade;
+    private bool _disposed;
 
     public DisplaysViewModel(AppController app, IUpgradeService upgrade)
         : base(Loc.Get("Nav_Displays"), Wpf.Ui.Controls.SymbolRegular.Desktop24)
     {
         _app = app;
         _upgrade = upgrade;
-        _app.MonitorsChanged += (_, _) => Load();
-        _app.ModeAbilitiesChanged += (_, _) => Load();
-        _app.StateChanged += (_, _) => Load();
-        _app.PowerChanged += (_, _) => Load();
-        _app.MonitorLevelsChanged += (_, _) =>
-        {
-            foreach (DisplayItem item in Displays)
-                item.UpdateLevel();
-        };
+        _app.MonitorsChanged += OnAppChanged;
+        _app.ModeAbilitiesChanged += OnAppChanged;
+        _app.StateChanged += OnStateChanged;
+        _app.PowerChanged += OnAppChanged;
+        _app.MonitorLevelsChanged += OnMonitorLevelsChanged;
         Load();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _app.MonitorsChanged -= OnAppChanged;
+        _app.ModeAbilitiesChanged -= OnAppChanged;
+        _app.StateChanged -= OnStateChanged;
+        _app.PowerChanged -= OnAppChanged;
+        _app.MonitorLevelsChanged -= OnMonitorLevelsChanged;
+        Displays.Clear();
+    }
+
+    private void OnAppChanged(object? sender, EventArgs e) => Load();
+
+    private void OnStateChanged(object? sender, ChangeSource source) => Load();
+
+    private void OnMonitorLevelsChanged(object? sender, EventArgs e)
+    {
+        foreach (DisplayItem item in Displays)
+            item.UpdateLevel();
     }
 
     public ObservableCollection<DisplayItem> Displays { get; } = [];

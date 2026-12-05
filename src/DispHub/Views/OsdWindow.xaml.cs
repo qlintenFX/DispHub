@@ -20,6 +20,7 @@ public partial class OsdWindow : FluentWindow
     private const double BottomMargin = 56;
     private const double EdgeMargin = 24;
     private readonly System.Windows.Threading.DispatcherTimer _hideTimer = new();
+    private int _fadeGeneration;
 
     public OsdWindow()
     {
@@ -28,12 +29,21 @@ public partial class OsdWindow : FluentWindow
         _hideTimer.Tick += (_, _) =>
         {
             _hideTimer.Stop();
-            Fade(0, TimeSpan.FromMilliseconds(200), Hide);
+            Fade(0, TimeSpan.FromMilliseconds(200), () =>
+            {
+                IsClosing = true;
+                Close();
+            });
         };
     }
 
+    /// <summary>True once this window has started closing and can no longer be reused.</summary>
+    public bool IsClosing { get; private set; }
+
     public void Flash(string title, SymbolRegular symbol, TimeSpan duration, Core.Model.OsdPosition position)
     {
+        if (IsClosing)
+            return;
         TitleText.Text = title;
         Glyph.Symbol = symbol;
 
@@ -72,11 +82,28 @@ public partial class OsdWindow : FluentWindow
         _hideTimer.Start();
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        IsClosing = true;
+        _fadeGeneration++;
+        _hideTimer.Stop();
+        BeginAnimation(OpacityProperty, null);
+        Slide.BeginAnimation(TranslateTransform.YProperty, null);
+        base.OnClosed(e);
+    }
+
     private void Fade(double to, TimeSpan duration, Action? completed = null)
     {
+        int generation = ++_fadeGeneration;
         var animation = new DoubleAnimation(to, duration) { EasingFunction = new QuadraticEase() };
         if (completed is not null)
-            animation.Completed += (_, _) => completed();
+        {
+            animation.Completed += (_, _) =>
+            {
+                if (generation == _fadeGeneration && !IsClosing)
+                    completed();
+            };
+        }
         BeginAnimation(OpacityProperty, animation);
     }
 }

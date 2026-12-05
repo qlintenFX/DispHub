@@ -28,6 +28,8 @@ namespace DispHub;
 public partial class App : Application
 {
     private ServiceProvider? _services;
+    private IServiceScope? _windowScope;
+    private MainWindow? _mainWindow;
     private SingleInstance? _instance;
     private AppController? _controller;
     private TrayService? _tray;
@@ -36,6 +38,7 @@ public partial class App : Application
     private bool _exiting;
     private bool _restart;
     private bool _themeChangePending;
+    private bool _onboardingOpen;
     private bool _fresh;
 
     /// <summary>A trial run as a brand-new user: empty settings, and nothing about it written to Windows.</summary>
@@ -177,7 +180,17 @@ public partial class App : Application
         _services.GetRequiredService<ProTrial>().Attach(FakeStoreMode(args));
         _controller.OnPowerSourceChanged(_simulateBattery || PowerSource.OnBattery());
         _controller.Start(hotkeys);
-        _tray = new TrayService(_controller, _router, handle, ShowMainWindow, RequestExit, CreateQuickPanel, _services.GetRequiredService<ILogger<TrayService>>());
+        MemoryTrim.SetCanTrim(() => !_exiting && !HasOpenUi());
+        _tray = new TrayService(
+            _controller,
+            _router,
+            handle,
+            ShowMainWindow,
+            RequestExit,
+            CreateQuickPanel,
+            _services.GetRequiredService<ILogger<TrayService>>(),
+            beforeShowUi: () => _services.GetRequiredService<ThemeService>().EnsureApplied(),
+            onUiClosed: OnUiClosed);
         _tray.Show();
         _services.GetRequiredService<ProTrial>().NotifyWhenEnded(_tray.ShowNotification, ShowMainWindow);
         _services.GetRequiredService<OsdService>().Attach();
@@ -205,14 +218,14 @@ public partial class App : Application
         else if (!_controller.Config.Ui.OnboardingDone || Has(args, WalkthroughArgument))
             ShowOnboarding(openWindowAfter: !startup);
         else if (Has(args, TourArgument))
-            _services.GetRequiredService<MainWindow>().StartTour();
+            StartMainWindowTour();
         else if (!startup)
             ShowMainWindow();
         else
             MemoryTrim.Schedule();
     }
 
-    private static ServiceProvider ConfigureServices(string[] args, bool fresh)
+    private ServiceProvider ConfigureServices(string[] args, bool fresh)
     {
         var services = new ServiceCollection();
         services.AddLogging(logging => logging.AddProvider(new FileLoggerProvider(AppPaths.LogDirectory)));
@@ -249,17 +262,18 @@ public partial class App : Application
         services.AddSingleton<ReviewPrompt>();
         services.AddSingleton<ProTrial>();
         services.AddSingleton<IUpgradeService>(sp => new UpgradeService(
-            sp.GetRequiredService<ILicenseService>(), () => sp.GetRequiredService<MainWindow>()));
-        services.AddSingleton<HomeViewModel>();
-        services.AddSingleton<ProfilesViewModel>();
-        services.AddSingleton<ScheduleViewModel>();
-        services.AddSingleton<AppsViewModel>();
-        services.AddSingleton<DisplaysViewModel>();
-        services.AddSingleton<QuickPanelViewModel>();
-        services.AddSingleton<SettingsViewModel>();
-        services.AddSingleton<AboutViewModel>();
-        services.AddSingleton<MainViewModel>();
-        services.AddSingleton<MainWindow>();
+            sp.GetRequiredService<ILicenseService>(), GetOrCreateMainWindow));
+        // Main window and page view models live only while the window is open, so closing to the tray releases the
+        // HWND, graphics surfaces, visual tree, cached previews and event subscriptions.
+        services.AddScoped<HomeViewModel>();
+        services.AddScoped<ProfilesViewModel>();
+        services.AddScoped<ScheduleViewModel>();
+        services.AddScoped<AppsViewModel>();
+        services.AddScoped<DisplaysViewModel>();
+        services.AddScoped<SettingsViewModel>();
+        services.AddScoped<AboutViewModel>();
+        services.AddScoped<MainViewModel>();
+        services.AddScoped<MainWindow>();
         return services.BuildServiceProvider();
     }
 
@@ -276,21 +290,49 @@ public partial class App : Application
             : ServiceDescriptor.Singleton<ILicenseService, UnlockedLicenseService>();
     }
 
+    private MainWindow GetOrCreateMainWindow()
+    {
+        MemoryTrim.Cancel();
+        _services!.GetRequiredService<ThemeService>().EnsureApplied();
+        if (_mainWindow is null)
+        {
+            _windowScope = _services!.CreateScope();
+            MainWindow window = _windowScope.ServiceProvider.GetRequiredService<MainWindow>();
+            window.Closed += (_, _) => OnMainWindowClosed();
+            _mainWindow = window;
+        }
+        return _mainWindow;
+    }
+
     private void ShowMainWindow()
     {
         if (_services is null)
             return;
-        MainWindow window = _services.GetRequiredService<MainWindow>();
-        bool wasHidden = !window.IsVisible;
+        bool created = _mainWindow is null;
+        MainWindow window = GetOrCreateMainWindow();
+        bool wasHidden = created || !window.IsVisible;
         window.ShowAndActivate();
         if (wasHidden)
-            _services.GetRequiredService<MainViewModel>().SelectedPage.OnShown();
+            _windowScope!.ServiceProvider.GetRequiredService<MainViewModel>().SelectedPage.OnShown();
+    }
+
+    private void StartMainWindowTour()
+    {
+        if (_services is null)
+            return;
+        bool created = _mainWindow is null;
+        MainWindow window = GetOrCreateMainWindow();
+        bool wasHidden = created || !window.IsVisible;
+        window.StartTour();
+        if (wasHidden)
+            _windowScope!.ServiceProvider.GetRequiredService<MainViewModel>().SelectedPage.OnShown();
     }
 
     private QuickPanel CreateQuickPanel()
     {
-        QuickPanelViewModel viewModel = _services!.GetRequiredService<QuickPanelViewModel>();
-        viewModel.OpenWindow = ShowMainWindow;
+        // Constructed directly instead of via the root ServiceProvider: resolving a transient IDisposable from the
+        // root container would retain every instance for the lifetime of the app. QuickPanel owns and disposes it.
+        var viewModel = new QuickPanelViewModel(_controller!) { OpenWindow = ShowMainWindow };
         var panel = new QuickPanel(viewModel);
         ThemeService theme = _services!.GetRequiredService<ThemeService>();
         panel.SourceInitialized += (_, _) => theme.Attach(panel, flyout: true);
@@ -303,19 +345,25 @@ public partial class App : Application
     /// </summary>
     private void ShowOnboarding(bool openWindowAfter)
     {
+        MemoryTrim.Cancel();
+        _onboardingOpen = true;
+        ThemeService theme = _services!.GetRequiredService<ThemeService>();
+        theme.EnsureApplied();
         var viewModel = new OnboardingViewModel(_controller!, _services!.GetRequiredService<IAutostart>());
         // Before the window listens: it closes when the walkthrough finishes, and this must know the choice by then.
         bool tour = false;
         viewModel.Finished += (_, wanted) => tour = wanted;
         var window = new OnboardingWindow(viewModel);
-        ThemeService theme = _services!.GetRequiredService<ThemeService>();
         window.SourceInitialized += (_, _) => theme.Attach(window);
         window.Closed += (_, _) =>
         {
+            _onboardingOpen = false;
             if (tour)
-                _services!.GetRequiredService<MainWindow>().StartTour();
+                StartMainWindowTour();
             else if (openWindowAfter)
                 ShowMainWindow();
+            else
+                OnUiClosed();
         };
         window.Show();
         window.Activate();
@@ -350,7 +398,7 @@ public partial class App : Application
         }
         if (Has(args, TourArgument))
         {
-            _services?.GetRequiredService<MainWindow>().StartTour();
+            StartMainWindowTour();
             return;
         }
         ShowMainWindow();
@@ -384,7 +432,7 @@ public partial class App : Application
     {
         if (_services is null)
             return;
-        MainWindow window = _services.GetRequiredService<MainWindow>();
+        MainWindow window = GetOrCreateMainWindow();
         if (!SharedPreset.TryParse(link, out SharedPreset? preset))
         {
             await new Wpf.Ui.Controls.MessageBox
@@ -406,18 +454,35 @@ public partial class App : Application
             Owner = window,
         };
         if (await box.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary &&
-            _services.GetRequiredService<ProfilesViewModel>().AddPreset(preset))
+            _windowScope is not null &&
+            _windowScope.ServiceProvider.GetRequiredService<ProfilesViewModel>().AddPreset(preset))
         {
-            _services.GetRequiredService<MainViewModel>().Navigate<ProfilesViewModel>();
+            _windowScope.ServiceProvider.GetRequiredService<MainViewModel>().Navigate<ProfilesViewModel>();
         }
     }
 
-    /// <summary>The main window was closed to the notification area.</summary>
-    public void OnMainWindowHidden()
+    private bool HasOpenUi() =>
+        _mainWindow is not null || _onboardingOpen || _tray?.HasOpenUi == true || _services?.GetService<OsdService>()?.IsOpen == true;
+
+    private void OnUiClosed()
     {
+        if (_exiting || HasOpenUi())
+            return;
+        ColorPreview.ClearCache();
+        MemoryTrim.Schedule();
+    }
+
+    /// <summary>The main window closed to the notification area: release its scope, caches and working set.</summary>
+    private void OnMainWindowClosed()
+    {
+        _windowScope?.Dispose();
+        _windowScope = null;
+        _mainWindow = null;
+        AppIcons.ClearCache();
         if (_exiting)
             return;
-        _services?.GetRequiredService<MainViewModel>().SelectedPage.OnHidden();
+        if (!HasOpenUi())
+            ColorPreview.ClearCache();
         if (_tray is not null && _services is not null)
             _tray.ShowStillRunningHint(_services.GetRequiredService<OsdService>());
         MemoryTrim.Schedule();
@@ -436,9 +501,15 @@ public partial class App : Application
         if (_exiting)
             return;
         _exiting = true;
+        MemoryTrim.Cancel();
         _logger?.LogInformation("Exiting");
         try
         {
+            _mainWindow?.CloseForExit();
+            _windowScope?.Dispose();
+            _windowScope = null;
+            _mainWindow = null;
+            _services?.GetService<OsdService>()?.Close();
             _controller?.Shutdown();
             _tray?.Dispose();
             _router?.Dispose();

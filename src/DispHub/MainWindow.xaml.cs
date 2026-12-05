@@ -20,6 +20,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private bool _rendered;
     private bool _placed;
     private bool _tourPending;
+    private bool _exiting;
     private IReadOnlyList<SearchResult>? _searchIndex;
 
     /// <summary>Below this width the navigation shows icons only.</summary>
@@ -207,20 +208,32 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         WindowHelpers.BringToFront(new WindowInteropHelper(this).Handle);
     }
 
+    /// <summary>Closes the window during app shutdown without re-entering exit handling.</summary>
+    internal void CloseForExit()
+    {
+        _exiting = true;
+        Close();
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnClosing(e);
+        if (_exiting)
+            return;
         if (!_app.Config.Ui.CloseToTray)
         {
             e.Cancel = true;
             Hide();
-            ((App)Application.Current).RequestExit();
-            return;
+            Dispatcher.BeginInvoke(((App)Application.Current).RequestExit);
         }
+    }
 
-        e.Cancel = true;
-        Hide();
-        ((App)Application.Current).OnMainWindowHidden();
+    protected override void OnClosed(EventArgs e)
+    {
+        _searchIndex = null;
+        SearchBox.ItemsSource = null;
+        DataContext = null;
+        base.OnClosed(e);
     }
 }

@@ -150,6 +150,7 @@ public sealed class ThemeService
     private readonly HashSet<FluentWindow> _flyouts = [];
     private readonly AppController _app;
     private UiConfig _ui = new();
+    private bool _themeDirty;
 
     public ThemeService(AppController app)
     {
@@ -164,6 +165,7 @@ public sealed class ThemeService
     {
         ArgumentNullException.ThrowIfNull(ui);
         _ui = ui;
+        _themeDirty = false;
         ApplicationTheme theme = ui.Theme switch
         {
             ThemePreference.Light => ApplicationTheme.Light,
@@ -182,8 +184,30 @@ public sealed class ThemeService
     /// <summary>Redraws the window backgrounds, e.g. after the quick panel's opacity changed.</summary>
     public void RefreshWindows() => UpdateWindows();
 
-    /// <summary>Windows switched light or dark mode, or its accent colour.</summary>
-    public void OnWindowsThemeChanged() => Apply(_ui);
+    /// <summary>
+    /// Windows switched light or dark mode, or its accent colour. While no DispHub window is open, defer reloading
+    /// WPF-UI's theme dictionaries until a window or menu actually opens, so background broadcasts (such as wallpaper
+    /// accent changes) don't allocate or fault UI pages back into memory.
+    /// </summary>
+    public void OnWindowsThemeChanged()
+    {
+        if (_windows.Count == 0)
+        {
+            _themeDirty = true;
+            return;
+        }
+        Apply(_ui);
+    }
+
+    /// <summary>True when a Windows theme change arrived while no window was open and awaits the next UI open.</summary>
+    internal bool HasPendingThemeChange => _themeDirty;
+
+    /// <summary>Applies any deferred Windows theme or accent change before showing a window, flyout or menu.</summary>
+    public void EnsureApplied()
+    {
+        if (_themeDirty)
+            Apply(_ui);
+    }
 
     /// <summary>
     /// Call from the window's SourceInitialized, before it first shows. A flyout (the quick panel, on-screen messages)

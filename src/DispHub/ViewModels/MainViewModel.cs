@@ -32,12 +32,13 @@ public abstract class PageViewModel(string title, SymbolRegular icon) : Observab
     }
 }
 
-public sealed partial class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly AppController _app;
     private readonly ILicenseService _license;
     private readonly IUpgradeService _upgrade;
     private bool _isNarrow;
+    private bool _disposed;
 
     public MainViewModel(
         HomeViewModel home,
@@ -60,15 +61,43 @@ public sealed partial class MainViewModel : ObservableObject
         settings.SetStartPages(Pages);
         SelectedPage = AllPages.FirstOrDefault(p => p.Key == app.Config.Ui.StartPage) ?? home;
         home.NavigateRequested += (_, page) => SelectedPage = AllPages.FirstOrDefault(p => p.GetType() == page) ?? SelectedPage;
-        _license.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(RefreshLicense);
-        _app.LicenceChanged += (_, _) => RefreshLicense();
-        _app.ConfigChanged += (_, _) => RefreshLayout();
-        _app.PowerChanged += (_, _) => IsOn = !_app.Config.IsOff;
-        _app.ConfigChanged += (_, _) => IsOn = !_app.Config.IsOff;
+        _license.Changed += OnLicenseServiceChanged;
+        _app.LicenceChanged += OnLicenceChanged;
+        _app.ConfigChanged += OnConfigChanged;
+        _app.PowerChanged += OnPowerChanged;
         IsOn = !_app.Config.IsOff;
         RefreshLicense();
         RefreshLayout();
     }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        SelectedPage.OnHidden();
+        _license.Changed -= OnLicenseServiceChanged;
+        _app.LicenceChanged -= OnLicenceChanged;
+        _app.ConfigChanged -= OnConfigChanged;
+        _app.PowerChanged -= OnPowerChanged;
+    }
+
+    private void OnLicenseServiceChanged(object? sender, EventArgs e) =>
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (!_disposed)
+                RefreshLicense();
+        });
+
+    private void OnLicenceChanged(object? sender, EventArgs e) => RefreshLicense();
+
+    private void OnConfigChanged(object? sender, EventArgs e)
+    {
+        RefreshLayout();
+        IsOn = !_app.Config.IsOff;
+    }
+
+    private void OnPowerChanged(object? sender, EventArgs e) => IsOn = !_app.Config.IsOff;
 
     public HomeViewModel Home { get; }
 

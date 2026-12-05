@@ -27,7 +27,7 @@ namespace DispHub.ViewModels;
 /// The start page. It answers what is on the screen right now and why, shows the day ahead on the schedule, where
 /// each feature stands with a way into it, and, for free users, what Pro adds.
 /// </summary>
-public sealed partial class HomeViewModel : PageViewModel
+public sealed partial class HomeViewModel : PageViewModel, IDisposable
 {
     public const string ChangelogUrl = AboutViewModel.RepositoryUrl + "/blob/main/CHANGELOG.md";
 
@@ -36,6 +36,7 @@ public sealed partial class HomeViewModel : PageViewModel
     private readonly IUpgradeService _upgrade;
     private readonly TimeProvider _time;
     private readonly System.Windows.Threading.DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(30) };
+    private bool _disposed;
 
     public HomeViewModel(AppController app, ILicenseService license, IUpgradeService upgrade, TimeProvider time)
         : base(Loc.Get("Nav_Home"), SymbolRegular.Home24)
@@ -44,15 +45,45 @@ public sealed partial class HomeViewModel : PageViewModel
         _license = license;
         _upgrade = upgrade;
         _time = time;
-        _app.StateChanged += (_, _) => Refresh();
-        _app.ConfigChanged += (_, _) => Refresh();
-        _app.PowerChanged += (_, _) => Refresh();
-        _app.ProfileEdited += (_, _) => Refresh();
-        _app.MonitorsChanged += (_, _) => Refresh();
-        _license.Changed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(Refresh);
+        _app.StateChanged += OnStateChanged;
+        _app.ConfigChanged += OnAppChanged;
+        _app.PowerChanged += OnAppChanged;
+        _app.ProfileEdited += OnProfileEdited;
+        _app.MonitorsChanged += OnAppChanged;
+        _license.Changed += OnLicenseChanged;
         _clock.Tick += (_, _) => TodayNow = MinutesSinceMidnight();
         Refresh();
     }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _clock.Stop();
+        _app.StateChanged -= OnStateChanged;
+        _app.ConfigChanged -= OnAppChanged;
+        _app.PowerChanged -= OnAppChanged;
+        _app.ProfileEdited -= OnProfileEdited;
+        _app.MonitorsChanged -= OnAppChanged;
+        _license.Changed -= OnLicenseChanged;
+        NowPicture = null;
+        TodaySegments = [];
+        Features.Clear();
+    }
+
+    private void OnStateChanged(object? sender, ChangeSource source) => Refresh();
+
+    private void OnAppChanged(object? sender, EventArgs e) => Refresh();
+
+    private void OnProfileEdited(object? sender, Guid id) => Refresh();
+
+    private void OnLicenseChanged(object? sender, EventArgs e) =>
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (!_disposed)
+                Refresh();
+        });
 
     /// <summary>Asks the main window to show the page with this view model type.</summary>
     public event EventHandler<Type>? NavigateRequested;

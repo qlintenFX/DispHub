@@ -114,6 +114,7 @@ public sealed class ColorApplier : IColorApplier
 
     // Guarded by _gate.
     private MonitorTargets _requested = MonitorTargets.None;
+    private bool _requestedHasSettings;
     private bool _pendingApply;
     private bool _pendingNewTarget;
     private bool _pendingRefresh = true;
@@ -131,6 +132,8 @@ public sealed class ColorApplier : IColorApplier
     private readonly List<DateTimeOffset> _quickChecks = [];
     private readonly HashSet<string> _vibranceFailures = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _watched = new(StringComparer.OrdinalIgnoreCase);
+    private readonly GammaRamp _watchdogRead = new();
+    private readonly GammaRamp _watchdogChanged = new();
     private bool _wasIdle;
     private bool _dimmedByOther;
     private DateTimeOffset _fastUntil;
@@ -171,6 +174,7 @@ public sealed class ColorApplier : IColorApplier
             // The same colours again (a window switch, a fade step) mustn't end a pause from fighting another program.
             _pendingNewTarget |= !_requested.SameAs(targets);
             _requested = targets;
+            _requestedHasSettings = targets.Default is not null || targets.PerMonitor.Values.Any(s => s is not null);
             _pendingApply = true;
         }
         Wake();
@@ -284,8 +288,15 @@ public sealed class ColorApplier : IColorApplier
                 }
                 else
                 {
-                    DateTimeOffset now = _time.GetUtcNow();
-                    _quickChecks.RemoveAll(t => t <= now);
+                    if (_quickChecks.Count > 0)
+                    {
+                        DateTimeOffset now = _time.GetUtcNow();
+                        for (int i = _quickChecks.Count - 1; i >= 0; i--)
+                        {
+                            if (_quickChecks[i] <= now)
+                                _quickChecks.RemoveAt(i);
+                        }
+                    }
                     Watchdog(requested);
                 }
             }
@@ -317,10 +328,10 @@ public sealed class ColorApplier : IColorApplier
         DateTimeOffset now = _time.GetUtcNow();
         if (now < _fastUntil)
             return FastInterval;
-        MonitorTargets requested;
+        bool hasSettings;
         lock (_gate)
-            requested = _requested;
-        if (!HasSettings(requested) && _quickChecks.Count == 0)
+            hasSettings = _requestedHasSettings;
+        if (!hasSettings && _quickChecks.Count == 0)
             return Timeout.InfiniteTimeSpan;
         TimeSpan next = WatchdogInterval;
         // Only while a profile is on: nothing to protect otherwise, and the PC can sleep in peace.
@@ -328,14 +339,17 @@ public sealed class ColorApplier : IColorApplier
             next = IdleInputInterval;
         if (_quickChecks.Count > 0)
         {
-            TimeSpan wait = _quickChecks.Min() - now;
+            DateTimeOffset earliest = _quickChecks[0];
+            for (int i = 1; i < _quickChecks.Count; i++)
+            {
+                if (_quickChecks[i] < earliest)
+                    earliest = _quickChecks[i];
+            }
+            TimeSpan wait = earliest - now;
             next = wait <= TimeSpan.Zero ? TimeSpan.Zero : wait < next ? wait : next;
         }
         return next;
     }
-
-    private static bool HasSettings(MonitorTargets targets) =>
-        targets.Default is not null || targets.PerMonitor.Values.Any(s => s is not null);
 
     private void RefreshMonitors()
     {
@@ -601,9 +615,11 @@ public sealed class ColorApplier : IColorApplier
         {
             if (!_watched.Contains(monitor.Key) || !_appliedRamps.TryGetValue(monitor.Key, out GammaRamp? ramp))
                 continue;
-            GammaRamp? current = _backend.GetRamp(monitor.DeviceName);
-            if (current is not null && !current.ApproximatelyEquals(ramp, 512))
-                changed = current;
+            if (_backend.TryGetRamp(monitor.DeviceName, _watchdogRead) && !_watchdogRead.ApproximatelyEquals(ramp, 512))
+            {
+                _watchdogChanged.CopyFrom(_watchdogRead);
+                changed = _watchdogChanged;
+            }
         }
 
         if (changed is null)

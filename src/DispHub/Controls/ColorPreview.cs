@@ -34,6 +34,13 @@ public static class ColorPreview
     /// <summary>Picks the picture every preview uses; unknown names fall back to the default.</summary>
     public static void Use(string? picture) => Picture = picture is not null && Pictures.Contains(picture) ? picture : DefaultPicture;
 
+    /// <summary>Releases cached preview bitmaps and raw source pixels while DispHub sits in the tray.</summary>
+    public static void ClearCache()
+    {
+        Cache.Clear();
+        Sources.Clear();
+    }
+
     /// <summary>The picture as it is, for choosing one.</summary>
     public static BitmapSource Original(string picture) => Render(picture, new ColorSettings());
 
@@ -92,7 +99,7 @@ public static class ColorPreview
         bool glass = picture.EndsWith(Glass, StringComparison.Ordinal);
         string file = glass ? picture[..^Glass.Length] : picture;
         var decoder = BitmapDecoder.Create(
-            new Uri($"pack://application:,,,/Assets/Previews/{file}.jpg"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            new Uri($"pack://application:,,,/DispHub;component/Assets/Previews/{file}.jpg"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         var converted = new FormatConvertedBitmap(decoder.Frames[0], PixelFormats.Bgra32, null, 0);
         int width = converted.PixelWidth, height = converted.PixelHeight;
         byte[] pixels = new byte[width * height * 4];
