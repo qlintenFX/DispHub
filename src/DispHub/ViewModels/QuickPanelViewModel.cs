@@ -25,11 +25,17 @@ public sealed partial class QuickPanelViewModel : ObservableObject
     public QuickPanelViewModel(AppController app)
     {
         _app = app;
-        _app.StateChanged += (_, _) => Refresh();
-        _app.ConfigChanged += (_, _) => Refresh();
-        _app.ProfileEdited += (_, _) => Refresh();
-        _app.PowerChanged += (_, _) => Refresh();
+        _app.StateChanged += (_, _) => RefreshIfOpen();
+        _app.ConfigChanged += (_, _) => RefreshIfOpen();
+        _app.ProfileEdited += (_, _) => RefreshIfOpen();
+        _app.PowerChanged += (_, _) => RefreshIfOpen();
     }
+
+    /// <summary>
+    /// The panel is on screen. Only then does it follow changes (it catches up as it opens): a hidden panel
+    /// redrawing its previews at every hotkey would keep their memory in use while DispHub sits in the tray.
+    /// </summary>
+    public bool IsOpen { get; set; }
 
     /// <summary>Opens the main window; set by the tray.</summary>
     public Action? OpenWindow { get; set; }
@@ -64,6 +70,12 @@ public sealed partial class QuickPanelViewModel : ObservableObject
     {
         get => ColorSettings.NeutralTemperatureK - Warmth;
         set => Warmth = ColorSettings.NeutralTemperatureK - value;
+    }
+
+    private void RefreshIfOpen()
+    {
+        if (IsOpen)
+            Refresh();
     }
 
     public void Refresh()

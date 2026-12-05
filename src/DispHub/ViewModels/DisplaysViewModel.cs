@@ -25,15 +25,15 @@ public sealed partial class DisplaysViewModel : PageViewModel
     {
         _app = app;
         _upgrade = upgrade;
-        _app.MonitorsChanged += (_, _) => Load();
-        _app.ModeAbilitiesChanged += (_, _) => Load();
-        _app.StateChanged += (_, _) => Load();
-        _app.PowerChanged += (_, _) => Load();
-        _app.MonitorLevelsChanged += (_, _) =>
+        Events.On(h => _app.MonitorsChanged += h, h => _app.MonitorsChanged -= h, (_, _) => Load());
+        Events.On(h => _app.ModeAbilitiesChanged += h, h => _app.ModeAbilitiesChanged -= h, (_, _) => Load());
+        Events.On<ChangeSource>(h => _app.StateChanged += h, h => _app.StateChanged -= h, (_, _) => Load());
+        Events.On(h => _app.PowerChanged += h, h => _app.PowerChanged -= h, (_, _) => Load());
+        Events.On(h => _app.MonitorLevelsChanged += h, h => _app.MonitorLevelsChanged -= h, (_, _) =>
         {
             foreach (DisplayItem item in Displays)
                 item.UpdateLevel();
-        };
+        });
         Load();
     }
 

@@ -44,12 +44,12 @@ public sealed partial class HomeViewModel : PageViewModel
         _license = license;
         _upgrade = upgrade;
         _time = time;
-        _app.StateChanged += (_, _) => Refresh();
-        _app.ConfigChanged += (_, _) => Refresh();
-        _app.PowerChanged += (_, _) => Refresh();
-        _app.ProfileEdited += (_, _) => Refresh();
-        _app.MonitorsChanged += (_, _) => Refresh();
-        _license.Changed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(Refresh);
+        Events.On<ChangeSource>(h => _app.StateChanged += h, h => _app.StateChanged -= h, (_, _) => Refresh());
+        Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) => Refresh());
+        Events.On(h => _app.PowerChanged += h, h => _app.PowerChanged -= h, (_, _) => Refresh());
+        Events.On<Guid>(h => _app.ProfileEdited += h, h => _app.ProfileEdited -= h, (_, _) => Refresh());
+        Events.On(h => _app.MonitorsChanged += h, h => _app.MonitorsChanged -= h, (_, _) => Refresh());
+        Events.On(h => _license.Changed += h, h => _license.Changed -= h, (_, _) => Application.Current?.Dispatcher.BeginInvoke(Refresh));
         _clock.Tick += (_, _) => TodayNow = MinutesSinceMidnight();
         Refresh();
     }
@@ -105,6 +105,13 @@ public sealed partial class HomeViewModel : PageViewModel
     }
 
     public override void OnHidden() => _clock.Stop();
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _clock.Stop();
+        base.Dispose(disposing);
+    }
 
     [RelayCommand]
     private void Open(HomeFeature feature) => NavigateRequested?.Invoke(this, feature.Page);

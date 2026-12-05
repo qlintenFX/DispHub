@@ -211,16 +211,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnClosing(e);
-        if (!_app.Config.Ui.CloseToTray)
+        // Closing to the notification area really closes the window (the app lets go of it); otherwise DispHub quits.
+        if (!_app.Config.Ui.CloseToTray && !e.Cancel)
         {
             e.Cancel = true;
             Hide();
             ((App)Application.Current).RequestExit();
-            return;
         }
-
-        e.Cancel = true;
-        Hide();
-        ((App)Application.Current).OnMainWindowHidden();
     }
 }

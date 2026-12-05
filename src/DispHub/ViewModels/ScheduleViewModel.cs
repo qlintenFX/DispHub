@@ -42,15 +42,15 @@ public sealed partial class ScheduleViewModel : PageViewModel
         _upgrade = upgrade;
         _time = time;
         _clock.Tick += (_, _) => RefreshTimeline();
-        _app.ConfigChanged += (_, _) =>
+        Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) =>
         {
             if (_ownChange)
                 RefreshTimeline();
             else
                 Load();
-        };
-        _app.StateChanged += (_, _) => RefreshStatus();
-        _app.PowerChanged += (_, _) => RefreshStatus();
+        });
+        Events.On<ChangeSource>(h => _app.StateChanged += h, h => _app.StateChanged -= h, (_, _) => RefreshStatus());
+        Events.On(h => _app.PowerChanged += h, h => _app.PowerChanged -= h, (_, _) => RefreshStatus());
         Load();
     }
 
@@ -121,6 +121,13 @@ public sealed partial class ScheduleViewModel : PageViewModel
     }
 
     public override void OnHidden() => _clock.Stop();
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _clock.Stop();
+        base.Dispose(disposing);
+    }
 
     /// <summary>"30 min", "1 h", "1 h 30 min".</summary>
     internal static string Duration(int minutes)

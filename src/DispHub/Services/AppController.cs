@@ -91,7 +91,11 @@ public sealed class AppController : IDisposable
             _logger.LogWarning("Config fix: {Fix}", fix);
 
         _colors.StatusChanged += (_, _) => _dispatcher.BeginInvoke(OnMonitorsChanged);
-        _colors.ExternalResetDetected += (_, _) => _dispatcher.BeginInvoke(() => ExternalResetDetected?.Invoke(this, EventArgs.Empty));
+        _colors.ExternalResetDetected += (_, _) => _dispatcher.BeginInvoke(() =>
+        {
+            HasExternalReset = true;
+            ExternalResetDetected?.Invoke(this, EventArgs.Empty);
+        });
         if (_brightness is not null)
         {
             _brightness.Changed += (_, _) => _dispatcher.BeginInvoke(() => MonitorLevelsChanged?.Invoke(this, EventArgs.Empty));
@@ -211,6 +215,9 @@ public sealed class AppController : IDisposable
     public event EventHandler<Guid>? ProfileEdited;
 
     public event EventHandler? ExternalResetDetected;
+
+    /// <summary>Another program kept resetting the colours this session; the Profiles page warns about it.</summary>
+    public bool HasExternalReset { get; private set; }
 
     /// <summary>The quick panel hotkey was pressed.</summary>
     public event EventHandler? QuickPanelRequested;

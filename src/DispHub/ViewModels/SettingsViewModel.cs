@@ -1,6 +1,7 @@
 // Copyright (c) 2026 The DispHub Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Collections.ObjectModel;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -25,7 +26,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         _app = app;
         _autostart = autostart;
         _theme = theme;
-        _app.ConfigChanged += (_, _) => Load();
+        Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) => Load());
         AccentChoices =
         [
             new(null, Loc.Get("Settings_AccentWindows"), Brush(SystemAccentHex())),
@@ -52,8 +53,8 @@ public sealed partial class SettingsViewModel : PageViewModel
     public IReadOnlyList<LanguageChoice> LanguageChoices { get; } =
         [new LanguageChoice(null, Loc.Get("Settings_LanguageWindows")), .. Loc.Languages.Select(l => new LanguageChoice(l, Loc.NativeName(l)))];
 
-    public IReadOnlyList<PreviewPictureChoice> PreviewPictures { get; } =
-        [.. Controls.ColorPreview.Pictures.Select(p => new PreviewPictureChoice(p, Loc.Get($"Preview_{p}"), Controls.ColorPreview.Original(p)))];
+    /// <summary>The photos to pick from, decoded when Settings first shows rather than every time the window opens.</summary>
+    public ObservableCollection<PreviewPictureChoice> PreviewPictures { get; } = [];
 
     /// <summary>Filled in by the main window: the pages the window can open on.</summary>
     public IReadOnlyList<StartPageChoice> StartPages { get; set; } = [];
@@ -148,8 +149,11 @@ public sealed partial class SettingsViewModel : PageViewModel
             return;
         _app.Config.Ui.Language = value.Code;
         _app.SettingsChanged();
-        LanguageNeedsRestart = true;
+        LanguageNeedsRestart = NeedsRestart(value.Code);
     }
+
+    /// <summary>Known from the language DispHub started with, so the notice is still there when the window reopens.</summary>
+    private static bool NeedsRestart(string? language) => !string.Equals(language, Loc.Preference, StringComparison.OrdinalIgnoreCase);
 
     partial void OnCloseToTrayChanged(bool value) => Save(c => c.Ui.CloseToTray = value);
 
@@ -218,6 +222,7 @@ public sealed partial class SettingsViewModel : PageViewModel
             PreviewPicture = PreviewPictures.FirstOrDefault(p => p.Id == Controls.ColorPreview.Picture);
             StartPage = StartPages.FirstOrDefault(p => p.Key == ui.StartPage) ?? (StartPages.Count > 0 ? StartPages[0] : null);
             Language = LanguageChoices.FirstOrDefault(l => l.Code == ui.Language) ?? LanguageChoices[0];
+            LanguageNeedsRestart = NeedsRestart(ui.Language);
             CloseToTray = ui.CloseToTray;
             TrayLeftClick = ui.TrayLeftClick;
             ShowOsd = ui.ShowOsd;
@@ -293,7 +298,27 @@ public sealed partial class SettingsViewModel : PageViewModel
     }
 
     // Hotkeys are registered after this page is made, so their problems are read again whenever it's shown.
-    public override void OnShown() => HotkeyError = DescribeHotkeyFailures();
+    public override void OnShown()
+    {
+        HotkeyError = DescribeHotkeyFailures();
+        if (PreviewPictures.Count == 0)
+            LoadPreviewPictures();
+    }
+
+    private void LoadPreviewPictures()
+    {
+        _loading = true;
+        try
+        {
+            foreach (string picture in Controls.ColorPreview.Pictures)
+                PreviewPictures.Add(new PreviewPictureChoice(picture, Loc.Get($"Preview_{picture}"), Controls.ColorPreview.Original(picture)));
+            PreviewPicture = PreviewPictures.FirstOrDefault(p => p.Id == Controls.ColorPreview.Picture);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
 
     private string? DescribeHotkeyFailures()
     {

@@ -35,6 +35,9 @@ public static class Loc
     /// </summary>
     public static CultureInfo Culture { get; private set; } = CultureInfo.CurrentUICulture;
 
+    /// <summary>The language chosen in DispHub when it started (null: Windows' choice); another takes a restart.</summary>
+    public static string? Preference { get; private set; }
+
     public static string Get(string key) => Resources.GetString(key, Culture) ?? key;
 
     public static string Format(string key, params object?[] args) =>
@@ -47,6 +50,7 @@ public static class Loc
     public static void Apply(string? preferred)
     {
         CultureInfo culture = Resolve(preferred) ?? Resolve(Platform.PackageInfo.PreferredLanguage) ?? CultureInfo.CurrentUICulture;
+        Preference = preferred;
         Culture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         CultureInfo.CurrentUICulture = culture;

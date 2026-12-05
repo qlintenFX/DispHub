@@ -10,7 +10,8 @@ using Wpf.Ui.Controls;
 
 namespace DispHub.ViewModels;
 
-public abstract class PageViewModel(string title, SymbolRegular icon) : ObservableObject
+/// <summary>A page of the main window. It lives as long as the window: built when it opens, disposed when it closes.</summary>
+public abstract class PageViewModel(string title, SymbolRegular icon) : ObservableObject, IDisposable
 {
     public string Title { get; } = title;
     public SymbolRegular Icon { get; } = icon;
@@ -30,10 +31,26 @@ public abstract class PageViewModel(string title, SymbolRegular icon) : Observab
     public virtual void OnHidden()
     {
     }
+
+    /// <summary>What the page follows of the controller and the licence, let go when the window closes.</summary>
+    protected Subscriptions Events { get; } = new();
+
+    public void Dispose()
+    {
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+            Events.Dispose();
+    }
 }
 
-public sealed partial class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
+    private readonly Subscriptions _events = new();
     private readonly AppController _app;
     private readonly ILicenseService _license;
     private readonly IUpgradeService _upgrade;
@@ -60,17 +77,19 @@ public sealed partial class MainViewModel : ObservableObject
         settings.SetStartPages(Pages);
         SelectedPage = AllPages.FirstOrDefault(p => p.Key == app.Config.Ui.StartPage) ?? home;
         home.NavigateRequested += (_, page) => SelectedPage = AllPages.FirstOrDefault(p => p.GetType() == page) ?? SelectedPage;
-        _license.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(RefreshLicense);
-        _app.LicenceChanged += (_, _) => RefreshLicense();
-        _app.ConfigChanged += (_, _) => RefreshLayout();
-        _app.PowerChanged += (_, _) => IsOn = !_app.Config.IsOff;
-        _app.ConfigChanged += (_, _) => IsOn = !_app.Config.IsOff;
+        _events.On(h => _license.Changed += h, h => _license.Changed -= h, (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(RefreshLicense));
+        _events.On(h => _app.LicenceChanged += h, h => _app.LicenceChanged -= h, (_, _) => RefreshLicense());
+        _events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) => RefreshLayout());
+        _events.On(h => _app.PowerChanged += h, h => _app.PowerChanged -= h, (_, _) => IsOn = !_app.Config.IsOff);
+        _events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) => IsOn = !_app.Config.IsOff);
         IsOn = !_app.Config.IsOff;
         RefreshLicense();
         RefreshLayout();
     }
 
     public HomeViewModel Home { get; }
+
+    public void Dispose() => _events.Dispose();
 
     [ObservableProperty]
     public partial bool IsNavExpanded { get; set; } = true;
