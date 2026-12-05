@@ -13,6 +13,12 @@
     <RetainVMGarbageCollection>false</RetainVMGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
+    <!-- How much DispHub allocates between garbage collections. .NET sizes it from the processor's cache, 16 MB on a
+         recent laptop, and all of it stays in DispHub's working set; in the tray DispHub allocates little, so a small
+         budget keeps its memory small. -->
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="4194304" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />

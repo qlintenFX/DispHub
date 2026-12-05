@@ -25,7 +25,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         _app = app;
         _autostart = autostart;
         _theme = theme;
-        _app.ConfigChanged += (_, _) => Load();
+        Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) => Load());
         AccentChoices =
         [
             new(null, Loc.Get("Settings_AccentWindows"), Brush(SystemAccentHex())),

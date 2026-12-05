@@ -28,6 +28,8 @@ namespace DispHub;
 public partial class App : Application
 {
     private ServiceProvider? _services;
+    private IServiceScope? _windowScope;
+    private MainWindow? _window;
     private SingleInstance? _instance;
     private AppController? _controller;
     private TrayService? _tray;
@@ -205,14 +207,14 @@ public partial class App : Application
         else if (!_controller.Config.Ui.OnboardingDone || Has(args, WalkthroughArgument))
             ShowOnboarding(openWindowAfter: !startup);
         else if (Has(args, TourArgument))
-            _services.GetRequiredService<MainWindow>().StartTour();
+            GetMainWindow().StartTour();
         else if (!startup)
             ShowMainWindow();
         else
             MemoryTrim.Schedule();
     }
 
-    private static ServiceProvider ConfigureServices(string[] args, bool fresh)
+    private ServiceProvider ConfigureServices(string[] args, bool fresh)
     {
         var services = new ServiceCollection();
         services.AddLogging(logging => logging.AddProvider(new FileLoggerProvider(AppPaths.LogDirectory)));
@@ -248,19 +250,19 @@ public partial class App : Application
         services.AddSingleton<AppState>();
         services.AddSingleton<ReviewPrompt>();
         services.AddSingleton<ProTrial>();
-        services.AddSingleton<IUpgradeService>(sp => new UpgradeService(
-            sp.GetRequiredService<ILicenseService>(), () => sp.GetRequiredService<MainWindow>()));
-        services.AddSingleton<HomeViewModel>();
-        services.AddSingleton<ProfilesViewModel>();
-        services.AddSingleton<ScheduleViewModel>();
-        services.AddSingleton<AppsViewModel>();
-        services.AddSingleton<DisplaysViewModel>();
+        services.AddSingleton<IUpgradeService>(sp => new UpgradeService(sp.GetRequiredService<ILicenseService>(), GetMainWindow));
         services.AddSingleton<QuickPanelViewModel>();
-        services.AddSingleton<SettingsViewModel>();
-        services.AddSingleton<AboutViewModel>();
-        services.AddSingleton<MainViewModel>();
-        services.AddSingleton<MainWindow>();
-        return services.BuildServiceProvider();
+        // The main window and its pages exist while it's open (see GetMainWindow).
+        services.AddScoped<HomeViewModel>();
+        services.AddScoped<ProfilesViewModel>();
+        services.AddScoped<ScheduleViewModel>();
+        services.AddScoped<AppsViewModel>();
+        services.AddScoped<DisplaysViewModel>();
+        services.AddScoped<SettingsViewModel>();
+        services.AddScoped<AboutViewModel>();
+        services.AddScoped<MainViewModel>();
+        services.AddScoped<MainWindow>();
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
 
     /// <summary>The --fake-store mode (pro, free, ending or ended), or null; never in the Store version.</summary>
@@ -280,12 +282,30 @@ public partial class App : Application
     {
         if (_services is null)
             return;
-        MainWindow window = _services.GetRequiredService<MainWindow>();
+        MainWindow window = GetMainWindow();
         bool wasHidden = !window.IsVisible;
         window.ShowAndActivate();
         if (wasHidden)
-            _services.GetRequiredService<MainViewModel>().SelectedPage.OnShown();
+            ((MainViewModel)window.DataContext).SelectedPage.OnShown();
     }
+
+    /// <summary>
+    /// The main window, built with its pages if it isn't open. Closing it lets go of all of it, so DispHub in the
+    /// notification area holds only what it needs there, and the pages don't keep updating out of sight.
+    /// </summary>
+    private MainWindow GetMainWindow()
+    {
+        if (_window is { } open)
+            return open;
+        _windowScope = _services!.CreateScope();
+        MainWindow window = _windowScope.ServiceProvider.GetRequiredService<MainWindow>();
+        window.Closed += (_, _) => OnMainWindowClosed(window);
+        return _window = window;
+    }
+
+    /// <summary>A page or other part of the open main window, or null when it's closed.</summary>
+    private T? FromMainWindow<T>()
+        where T : notnull => _window is null ? default : _windowScope!.ServiceProvider.GetRequiredService<T>();
 
     private QuickPanel CreateQuickPanel()
     {
@@ -294,6 +314,7 @@ public partial class App : Application
         var panel = new QuickPanel(viewModel);
         ThemeService theme = _services!.GetRequiredService<ThemeService>();
         panel.SourceInitialized += (_, _) => theme.Attach(panel, flyout: true);
+        MemoryTrim.AfterHiding(panel);
         return panel;
     }
 
@@ -313,7 +334,7 @@ public partial class App : Application
         window.Closed += (_, _) =>
         {
             if (tour)
-                _services!.GetRequiredService<MainWindow>().StartTour();
+                GetMainWindow().StartTour();
             else if (openWindowAfter)
                 ShowMainWindow();
         };
@@ -350,7 +371,7 @@ public partial class App : Application
         }
         if (Has(args, TourArgument))
         {
-            _services?.GetRequiredService<MainWindow>().StartTour();
+            GetMainWindow().StartTour();
             return;
         }
         ShowMainWindow();
@@ -384,7 +405,7 @@ public partial class App : Application
     {
         if (_services is null)
             return;
-        MainWindow window = _services.GetRequiredService<MainWindow>();
+        MainWindow window = GetMainWindow();
         if (!SharedPreset.TryParse(link, out SharedPreset? preset))
         {
             await new Wpf.Ui.Controls.MessageBox
@@ -405,19 +426,28 @@ public partial class App : Application
             CloseButtonText = Loc.Get("Common_Cancel"),
             Owner = window,
         };
-        if (await box.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary &&
-            _services.GetRequiredService<ProfilesViewModel>().AddPreset(preset))
+        // The window may have been closed while the question was open.
+        if (await box.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary && _window == window &&
+            FromMainWindow<ProfilesViewModel>()!.AddPreset(preset))
         {
-            _services.GetRequiredService<MainViewModel>().Navigate<ProfilesViewModel>();
+            FromMainWindow<MainViewModel>()!.Navigate<ProfilesViewModel>();
         }
     }
 
-    /// <summary>The main window was closed to the notification area.</summary>
-    public void OnMainWindowHidden()
+    /// <summary>The main window was closed, to the notification area or on the way out.</summary>
+    private void OnMainWindowClosed(MainWindow window)
     {
+        if (_window != window)
+            return;
+        ((MainViewModel)window.DataContext).SelectedPage.OnHidden();
+        _window = null;
+        _windowScope?.Dispose();
+        _windowScope = null;
+        // The pages' pictures and program icons; the quick panel renders what it needs when it next opens.
+        ColorPreview.Release();
+        AppIcons.Release();
         if (_exiting)
             return;
-        _services?.GetRequiredService<MainViewModel>().SelectedPage.OnHidden();
         if (_tray is not null && _services is not null)
             _tray.ShowStillRunningHint(_services.GetRequiredService<OsdService>());
         MemoryTrim.Schedule();

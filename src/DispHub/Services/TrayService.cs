@@ -155,6 +155,7 @@ public sealed class TrayService : IDisposable
         // The menu only closes when clicking elsewhere if DispHub owns the foreground; clicking the icon allows that.
         WindowHelpers.BringToFront(_host);
         _menu = BuildMenu();
+        _menu.Closed += (_, _) => MemoryTrim.Schedule();
         _menu.Placement = PlacementMode.MousePoint;
         _menu.IsOpen = true;
     }

@@ -341,10 +341,15 @@ public sealed class ColorApplierTests : IDisposable
         public IReadOnlyList<MonitorInfo> GetMonitors() =>
             [new MonitorInfo(MonitorKey, "\\\\.\\DISPLAY1", "Test", true, false, Hdr, "TST0001")];
 
-        public GammaRamp? GetRamp(string deviceName)
+        public bool TryGetRamp(string deviceName, GammaRamp ramp)
         {
             lock (Ramps)
-                return Ramps.TryGetValue(deviceName, out GammaRamp? ramp) ? ramp.Clone() : null;
+            {
+                if (!Ramps.TryGetValue(deviceName, out GammaRamp? current))
+                    return false;
+                current.CopyTo(ramp);
+                return true;
+            }
         }
 
         public GammaResult SetRamp(string deviceName, GammaRamp ramp)

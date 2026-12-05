@@ -29,13 +29,13 @@ public sealed partial class AppsViewModel : PageViewModel
     {
         _app = app;
         _upgrade = upgrade;
-        _app.ConfigChanged += (_, _) =>
+        Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) =>
         {
             if (!_ownChange)
                 Load();
-        };
-        _app.ForegroundChanged += (_, _) => RefreshForeground();
-        _app.StateChanged += (_, _) => RefreshForeground();
+        });
+        Events.On(h => _app.ForegroundChanged += h, h => _app.ForegroundChanged -= h, (_, _) => RefreshForeground());
+        Events.On<ChangeSource>(h => _app.StateChanged += h, h => _app.StateChanged -= h, (_, _) => RefreshForeground());
         Load();
     }
 

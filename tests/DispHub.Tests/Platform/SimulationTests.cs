@@ -33,7 +33,9 @@ public sealed class SimulationTests
         GammaRamp warm = RampBuilder.Build(new ColorSettings(TemperatureK: 4500));
 
         Assert.Equal(GammaResult.Applied, backend.SetRamp(SimulatedMonitor.DeviceName, warm));
-        Assert.Same(warm, backend.GetRamp(SimulatedMonitor.DeviceName));
+        var read = new GammaRamp();
+        Assert.True(backend.TryGetRamp(SimulatedMonitor.DeviceName, read));
+        Assert.True(read.ApproximatelyEquals(warm, 0));
         Assert.Equal(0, real.Calls);
 
         backend.SetRamp(Real.DeviceName, warm);
@@ -78,10 +80,11 @@ public sealed class SimulationTests
 
         public IReadOnlyList<MonitorInfo> GetMonitors() => [Real];
 
-        public GammaRamp? GetRamp(string deviceName)
+        public bool TryGetRamp(string deviceName, GammaRamp ramp)
         {
             Calls++;
-            return GammaRamp.Identity();
+            GammaRamp.Identity().CopyTo(ramp);
+            return true;
         }
 
         public GammaResult SetRamp(string deviceName, GammaRamp ramp)
