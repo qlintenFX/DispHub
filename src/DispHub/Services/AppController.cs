@@ -651,7 +651,9 @@ public sealed class AppController : IDisposable
     private RuleOutput Resolve()
     {
         var monitorKeys = _colors.Monitors.Select(m => m.Monitor.Key).ToList();
-        return RuleEngine.Resolve(new RuleInput(Config, monitorKeys, _time.GetLocalNow().DateTime, _foreground.Current, _manual, Features.HasPro, _time.LocalTimeZone));
+        // An app's profile is for while it's on screen: a minimised window can still be the foreground one.
+        string? shown = _foreground.IsMinimised ? null : _foreground.Current;
+        return RuleEngine.Resolve(new RuleInput(Config, monitorKeys, _time.GetLocalNow().DateTime, shown, _manual, Features.HasPro, _time.LocalTimeZone));
     }
 
     private void Evaluate(ChangeSource source)

@@ -306,6 +306,26 @@ public sealed class AppControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task AppRule_EndsWhenTheAppIsMinimised_ThoughWindowsKeepsItInFront()
+    {
+        await _license.PurchaseProAsync(0);
+        _app.Config.AppRules.Add(new AppRule { Executable = "cs2.exe", ProfileId = Gaming.Id });
+        _foreground.Switch(@"C:\Games\cs2.exe");
+        _app.SettingsChanged();
+        Assert.Equal(Gaming.Id, _app.Current!.ProfileId);
+
+        _foreground.Minimise();
+        _app.OnForegroundChanged();
+        Assert.Equal(Standard.Id, _app.Current.ProfileId);
+        Assert.Equal(Standard.Color, _colors.Last!.Default);
+        Assert.Equal(@"C:\Games\cs2.exe", _app.ForegroundExecutable); // still the last app in front, for the Apps page
+
+        _foreground.Switch(@"C:\Games\cs2.exe"); // restored
+        _app.OnForegroundChanged();
+        Assert.Equal(Gaming.Id, _app.Current.ProfileId);
+    }
+
+    [Fact]
     public async Task ManualPickDuringAppRule_LastsUntilTheAppLosesFocus()
     {
         await _license.PurchaseProAsync(0);
@@ -665,13 +685,18 @@ public sealed class AppControllerTests : IDisposable
     {
         public string? Current { get; private set; }
 
+        public bool IsMinimised { get; private set; }
+
         public event EventHandler? Changed
         {
             add { /* Unused in test fake. */ }
             remove { /* Unused in test fake. */ }
         }
 
-        public void Switch(string path) => Current = path;
+        public void Switch(string path) => (Current, IsMinimised) = (path, false);
+
+        /// <summary>The app in front is minimised, and Windows leaves it the foreground window.</summary>
+        public void Minimise() => IsMinimised = true;
 
         public void Start()
         {
