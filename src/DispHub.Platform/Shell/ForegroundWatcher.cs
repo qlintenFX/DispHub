@@ -127,6 +127,15 @@ public sealed unsafe class ForegroundWatcher : IForegroundWatcher
         return processId;
     }
 
+    /// <summary>
+    /// The window to look at after an event: the one in front now, not the one the event names. Events arrive late, and
+    /// after Alt+Tab Windows 11 reports its switcher in front once the chosen window already is; a restored window isn't
+    /// always the foreground one yet either. While a window minimises there can be no foreground window for a moment;
+    /// if it was the one in front, it's what to look at.
+    /// </summary>
+    internal static nint WindowToCheck(uint eventType, nint eventWindow, nint foreground, bool eventWindowWasInFront) =>
+        foreground == 0 && eventType == PInvoke.EVENT_SYSTEM_MINIMIZESTART && eventWindowWasInFront ? eventWindow : foreground;
+
     private void Update(HWND window)
     {
         if (!window.IsNull && _state.See(ProcessOf(window), PInvoke.IsIconic(window)))
@@ -140,13 +149,9 @@ public sealed unsafe class ForegroundWatcher : IForegroundWatcher
         {
             if (Volatile.Read(ref _instance) is not { } watcher)
                 return;
-            // The foreground event names its window. After a minimise or restore, ask Windows which window is in front:
-            // a restored one isn't always the foreground one yet, and a minimised one may still be. While a window
-            // minimises there can be no foreground window for a moment; if it was the one in front, it's what to look at.
-            HWND window = eventType == PInvoke.EVENT_SYSTEM_FOREGROUND ? hwnd : PInvoke.GetForegroundWindow();
-            if (window.IsNull && eventType == PInvoke.EVENT_SYSTEM_MINIMIZESTART && ProcessOf(hwnd) == watcher._state.ProcessId)
-                window = hwnd;
-            watcher.Update(window);
+            HWND foreground = PInvoke.GetForegroundWindow();
+            bool wasInFront = foreground.IsNull && ProcessOf(hwnd) == watcher._state.ProcessId;
+            watcher.Update((HWND)WindowToCheck(eventType, hwnd, foreground, wasInFront));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
