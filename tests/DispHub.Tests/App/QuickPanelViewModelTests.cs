@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DispHub.Tests.App;
 
+[Collection(PreviewTests.Previews)]
 public sealed class QuickPanelViewModelTests : IDisposable
 {
     private readonly TempDirectory _dir = new();

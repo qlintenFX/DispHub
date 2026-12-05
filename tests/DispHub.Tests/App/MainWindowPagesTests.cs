@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Reflection;
+using DispHub.Controls;
 using DispHub.Core.Config;
+using DispHub.Localization;
 using DispHub.Platform.Shell;
 using DispHub.Platform.Store;
 using DispHub.Services;
@@ -16,6 +18,7 @@ namespace DispHub.Tests.App;
 /// The main window's pages live only while it's open: once closed, nothing that stays in the notification area may
 /// still hold them, or they'd stay in memory and keep updating at every profile switch.
 /// </summary>
+[Collection(PreviewTests.Previews)]
 public sealed class MainWindowPagesTests : IDisposable
 {
     private readonly TempDirectory _dir = new();
@@ -61,6 +64,36 @@ public sealed class MainWindowPagesTests : IDisposable
             page.Dispose();
 
         Assert.Equal(before, Handlers(_app, _license));
+    });
+
+    [Fact]
+    public void Settings_DecodesThePhotosOnlyOnceShown() => PreviewTests.OnSta(() =>
+    {
+        using var settings = new SettingsViewModel(_app, new TrialAutostart(), new ThemeService(_app));
+        Assert.Empty(settings.PreviewPictures);
+
+        settings.OnShown();
+
+        Assert.Equal(ColorPreview.Pictures.Count, settings.PreviewPictures.Count);
+        Assert.Equal(ColorPreview.Picture, settings.PreviewPicture?.Id);
+    });
+
+    [Fact]
+    public void LanguageNotice_IsStillThereWhenTheWindowReopens() => PreviewTests.OnSta(() =>
+    {
+        var theme = new ThemeService(_app);
+        _app.Config.Ui.Language = Loc.Preference;
+        using (var settings = new SettingsViewModel(_app, new TrialAutostart(), theme))
+        {
+            Assert.False(settings.LanguageNeedsRestart);
+            settings.Language = settings.LanguageChoices.First(l => l.Code != Loc.Preference);
+            Assert.True(settings.LanguageNeedsRestart);
+        }
+
+        using var reopened = new SettingsViewModel(_app, new TrialAutostart(), theme);
+        Assert.True(reopened.LanguageNeedsRestart);
+        reopened.Language = reopened.LanguageChoices.First(l => l.Code == Loc.Preference);
+        Assert.False(reopened.LanguageNeedsRestart);
     });
 
     [Fact]

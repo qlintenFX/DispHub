@@ -22,7 +22,6 @@ public sealed partial class ProfilesViewModel : PageViewModel
 {
     private readonly AppController _app;
     private readonly IUpgradeService _upgrade;
-    private bool _externalReset;
     private bool _mirroringSelection;
 
     public ProfilesViewModel(AppController app, IUpgradeService upgrade)
@@ -42,11 +41,7 @@ public sealed partial class ProfilesViewModel : PageViewModel
         Events.On(h => _app.MonitorsChanged += h, h => _app.MonitorsChanged -= h, (_, _) => RefreshWarnings());
         Events.On(h => _app.MonitorLevelsChanged += h, h => _app.MonitorLevelsChanged -= h, (_, _) => Editor.RefreshHardware());
         Events.On(h => _app.ModeAbilitiesChanged += h, h => _app.ModeAbilitiesChanged -= h, (_, _) => Editor.RefreshHardware());
-        Events.On(h => _app.ExternalResetDetected += h, h => _app.ExternalResetDetected -= h, (_, _) =>
-        {
-            _externalReset = true;
-            RefreshWarnings();
-        });
+        Events.On(h => _app.ExternalResetDetected += h, h => _app.ExternalResetDetected -= h, (_, _) => RefreshWarnings());
         Rebuild();
     }
 
@@ -326,7 +321,7 @@ public sealed partial class ProfilesViewModel : PageViewModel
                 Wpf.Ui.Controls.InfoBarSeverity.Informational));
         }
 
-        if (_externalReset)
+        if (_app.HasExternalReset)
         {
             Warnings.Add(new WarningViewModel(
                 Loc.Get("Warning_ResetTitle"),

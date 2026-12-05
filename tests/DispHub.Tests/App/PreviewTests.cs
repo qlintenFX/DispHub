@@ -7,8 +7,15 @@ using DispHub.Core.Color;
 
 namespace DispHub.Tests.App;
 
+/// <summary>
+/// Tests that render previews share <see cref="ColorPreview"/>'s caches, which in DispHub only the UI thread uses, so
+/// they run one at a time in this collection.
+/// </summary>
+[Collection(Previews)]
 public sealed class PreviewTests
 {
+    internal const string Previews = "Colour previews";
+
     [Fact]
     public void Release_LetsGoOfThePictures_AndTheyComeBackWhenNeeded() => OnSta(() =>
     {
