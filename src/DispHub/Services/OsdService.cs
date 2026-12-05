@@ -17,7 +17,20 @@ public sealed class OsdService(AppController app, ThemeService theme)
     private OsdWindow? _window;
     private bool _hintShown;
 
+    /// <summary>True while an on-screen message window is alive.</summary>
+    public bool IsOpen => _window is not null;
+
     public void Attach() => app.StateChanged += (_, source) => OnStateChanged(source);
+
+    /// <summary>Closes any open on-screen message window, e.g. on exit.</summary>
+    public void Close()
+    {
+        if (_window is not { } window)
+            return;
+        _window = null;
+        if (!window.IsClosing)
+            window.Close();
+    }
 
     /// <summary>A one-off message, shown at most once per session.</summary>
     public void ShowHint(string title)
@@ -48,10 +61,19 @@ public sealed class OsdService(AppController app, ThemeService theme)
 
     private OsdWindow GetWindow()
     {
-        if (_window is null)
+        MemoryTrim.Cancel();
+        theme.EnsureApplied();
+        if (_window is null || _window.IsClosing)
         {
-            _window = new OsdWindow();
-            _window.SourceInitialized += (_, _) => theme.Attach(_window, flyout: true);
+            var window = new OsdWindow();
+            window.SourceInitialized += (_, _) => theme.Attach(window, flyout: true);
+            window.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_window, window))
+                    _window = null;
+                MemoryTrim.Schedule();
+            };
+            _window = window;
         }
         return _window;
     }

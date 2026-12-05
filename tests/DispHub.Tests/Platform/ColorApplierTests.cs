@@ -315,6 +315,25 @@ public sealed class ColorApplierTests : IDisposable
         Assert.Equal(Timeout.InfiniteTimeSpan, applier.UntilNextCheck());
     }
 
+    [Fact]
+    public void Watchdog_UsesBufferReadback_WithoutAllocatingNewRamps()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero));
+        using var applier = new ColorApplier(_backend, JournalPath, NullLogger<ColorApplier>.Instance, clock, () => TimeSpan.Zero);
+        applier.Start();
+
+        applier.Apply(new MonitorTargets(new Dictionary<string, ColorSettings?>(), Warm));
+        WaitFor(() => _backend.SetCalls == 1);
+        int getCallsBefore = _backend.GetCalls;
+
+        // First quick check runs after 500 ms: watchdog should use TryGetRamp into its reusable buffer.
+        clock.Advance(TimeSpan.FromSeconds(1));
+        WaitFor(() => _backend.TryGetCalls > 0);
+
+        Assert.Equal(getCallsBefore, _backend.GetCalls);
+        Assert.True(_backend.TryGetCalls >= 1);
+    }
+
     private void Apply(ColorSettings settings) =>
         _applier.Apply(new MonitorTargets(new Dictionary<string, ColorSettings?>(), settings));
 
@@ -327,10 +346,14 @@ public sealed class ColorApplierTests : IDisposable
     {
         public const string MonitorKey = "\\\\?\\display#test";
         private int _setCalls;
+        private int _getCalls;
+        private int _tryGetCalls;
 
         public Dictionary<string, GammaRamp> Ramps { get; } = new() { ["\\\\.\\DISPLAY1"] = GammaRamp.Identity() };
         public bool Hdr { get; set; }
         public int SetCalls => Volatile.Read(ref _setCalls);
+        public int GetCalls => Volatile.Read(ref _getCalls);
+        public int TryGetCalls => Volatile.Read(ref _tryGetCalls);
         public FakeVibrance? Vibrance { get; set; }
         IVibranceProvider? IDisplayBackend.Vibrance => Vibrance;
 
@@ -343,8 +366,21 @@ public sealed class ColorApplierTests : IDisposable
 
         public GammaRamp? GetRamp(string deviceName)
         {
+            Interlocked.Increment(ref _getCalls);
             lock (Ramps)
                 return Ramps.TryGetValue(deviceName, out GammaRamp? ramp) ? ramp.Clone() : null;
+        }
+
+        public bool TryGetRamp(string deviceName, GammaRamp destination)
+        {
+            Interlocked.Increment(ref _tryGetCalls);
+            lock (Ramps)
+            {
+                if (!Ramps.TryGetValue(deviceName, out GammaRamp? ramp))
+                    return false;
+                destination.CopyFrom(ramp);
+                return true;
+            }
         }
 
         public GammaResult SetRamp(string deviceName, GammaRamp ramp)

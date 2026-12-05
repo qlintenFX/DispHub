@@ -47,6 +47,13 @@ public sealed class GammaRamp
 
     public GammaRamp Clone() => new((ushort[])_values.Clone());
 
+    /// <summary>Copies all 768 channel values from <paramref name="source"/> into this ramp without allocating.</summary>
+    public void CopyFrom(GammaRamp source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        source._values.CopyTo(_values, 0);
+    }
+
     /// <summary>The same ramp at <paramref name="factor"/> of its brightness, e.g. to dim a profile.</summary>
     public GammaRamp Scaled(double factor)
     {
@@ -62,7 +69,7 @@ public sealed class GammaRamp
     /// </summary>
     public double? DimFactor()
     {
-        double factor = Math.Max(Red[^1], Math.Max(Green[^1], Blue[^1])) / (double)Identity().Red[^1];
+        double factor = Math.Max(Red[^1], Math.Max(Green[^1], Blue[^1])) / (double)ushort.MaxValue;
         if (factor is < 0.05 or > 0.97)
             return null;
         for (int c = 0; c < 3; c++)

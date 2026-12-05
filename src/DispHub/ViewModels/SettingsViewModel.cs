@@ -1,6 +1,7 @@
 // Copyright (c) 2026 The DispHub Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Collections.ObjectModel;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,12 +13,13 @@ using DispHub.Services;
 
 namespace DispHub.ViewModels;
 
-public sealed partial class SettingsViewModel : PageViewModel
+public sealed partial class SettingsViewModel : PageViewModel, IDisposable
 {
     private readonly AppController _app;
     private readonly IAutostart _autostart;
     private readonly ThemeService _theme;
     private bool _loading;
+    private bool _disposed;
 
     public SettingsViewModel(AppController app, IAutostart autostart, ThemeService theme)
         : base(Loc.Get("Nav_Settings"), Wpf.Ui.Controls.SymbolRegular.Settings24)
@@ -25,7 +27,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         _app = app;
         _autostart = autostart;
         _theme = theme;
-        _app.ConfigChanged += (_, _) => Load();
+        _app.ConfigChanged += OnConfigChanged;
         AccentChoices =
         [
             new(null, Loc.Get("Settings_AccentWindows"), Brush(SystemAccentHex())),
@@ -34,6 +36,17 @@ public sealed partial class SettingsViewModel : PageViewModel
         Load();
         _ = LoadAutostartAsync();
     }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _app.ConfigChanged -= OnConfigChanged;
+        PreviewPictures.Clear();
+    }
+
+    private void OnConfigChanged(object? sender, EventArgs e) => Load();
 
     public IReadOnlyList<ThemePreference> Themes { get; } = Enum.GetValues<ThemePreference>();
     public IReadOnlyList<WindowBackdrop> Backdrops { get; } = [WindowBackdrop.Mica, WindowBackdrop.MicaAlt, WindowBackdrop.Acrylic, WindowBackdrop.Solid];
@@ -52,8 +65,8 @@ public sealed partial class SettingsViewModel : PageViewModel
     public IReadOnlyList<LanguageChoice> LanguageChoices { get; } =
         [new LanguageChoice(null, Loc.Get("Settings_LanguageWindows")), .. Loc.Languages.Select(l => new LanguageChoice(l, Loc.NativeName(l)))];
 
-    public IReadOnlyList<PreviewPictureChoice> PreviewPictures { get; } =
-        [.. Controls.ColorPreview.Pictures.Select(p => new PreviewPictureChoice(p, Loc.Get($"Preview_{p}"), Controls.ColorPreview.Original(p)))];
+    /// <summary>Populated when the Settings page opens, so opening Home doesn't decode all 14 preview photos.</summary>
+    public ObservableCollection<PreviewPictureChoice> PreviewPictures { get; } = [];
 
     /// <summary>Filled in by the main window: the pages the window can open on.</summary>
     public IReadOnlyList<StartPageChoice> StartPages { get; set; } = [];
@@ -147,6 +160,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         if (_loading || value is null || value.Code == _app.Config.Ui.Language)
             return;
         _app.Config.Ui.Language = value.Code;
+        _app.LanguageNeedsRestart = true;
         _app.SettingsChanged();
         LanguageNeedsRestart = true;
     }
@@ -218,6 +232,7 @@ public sealed partial class SettingsViewModel : PageViewModel
             PreviewPicture = PreviewPictures.FirstOrDefault(p => p.Id == Controls.ColorPreview.Picture);
             StartPage = StartPages.FirstOrDefault(p => p.Key == ui.StartPage) ?? (StartPages.Count > 0 ? StartPages[0] : null);
             Language = LanguageChoices.FirstOrDefault(l => l.Code == ui.Language) ?? LanguageChoices[0];
+            LanguageNeedsRestart = _app.LanguageNeedsRestart;
             CloseToTray = ui.CloseToTray;
             TrayLeftClick = ui.TrayLeftClick;
             ShowOsd = ui.ShowOsd;
@@ -292,8 +307,26 @@ public sealed partial class SettingsViewModel : PageViewModel
         HotkeyError = DescribeHotkeyFailures();
     }
 
-    // Hotkeys are registered after this page is made, so their problems are read again whenever it's shown.
-    public override void OnShown() => HotkeyError = DescribeHotkeyFailures();
+    // Hotkeys are registered after this page is made, so their problems are read again whenever it's shown;
+    // the preview gallery is also decoded lazily here instead of whenever the window opens on another page.
+    public override void OnShown()
+    {
+        HotkeyError = DescribeHotkeyFailures();
+        if (PreviewPictures.Count == 0)
+        {
+            _loading = true;
+            try
+            {
+                foreach (string picture in Controls.ColorPreview.Pictures)
+                    PreviewPictures.Add(new PreviewPictureChoice(picture, Loc.Get($"Preview_{picture}"), Controls.ColorPreview.Original(picture)));
+                PreviewPicture = PreviewPictures.FirstOrDefault(p => p.Id == Controls.ColorPreview.Picture);
+            }
+            finally
+            {
+                _loading = false;
+            }
+        }
+    }
 
     private string? DescribeHotkeyFailures()
     {

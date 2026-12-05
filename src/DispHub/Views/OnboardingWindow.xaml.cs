@@ -38,6 +38,8 @@ public partial class OnboardingWindow : Wpf.Ui.Controls.FluentWindow
         Closed += (_, _) =>
         {
             _clicks.Stop();
+            Snapshot.Source = null;
+            DataContext = null;
             viewModel.Complete(tour: false);
         };
     }
@@ -74,7 +76,11 @@ public partial class OnboardingWindow : Wpf.Ui.Controls.FluentWindow
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         var leave = new DoubleAnimation(0, -40 * direction, Slide) { EasingFunction = ease };
         var fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(180));
-        fadeOut.Completed += (_, _) => Snapshot.Visibility = Visibility.Collapsed;
+        fadeOut.Completed += (_, _) =>
+        {
+            Snapshot.Visibility = Visibility.Collapsed;
+            Snapshot.Source = null;
+        };
         Snapshot.RenderTransform.BeginAnimation(TranslateTransform.XProperty, leave);
         Snapshot.BeginAnimation(OpacityProperty, fadeOut);
         Step.RenderTransform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(40 * direction, 0, Slide) { EasingFunction = ease });

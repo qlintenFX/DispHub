@@ -18,36 +18,70 @@ using DispHub.Services;
 
 namespace DispHub.ViewModels;
 
-public sealed partial class ProfilesViewModel : PageViewModel
+public sealed partial class ProfilesViewModel : PageViewModel, IDisposable
 {
     private readonly AppController _app;
     private readonly IUpgradeService _upgrade;
     private bool _externalReset;
     private bool _mirroringSelection;
+    private bool _disposed;
 
     public ProfilesViewModel(AppController app, IUpgradeService upgrade)
         : base(Loc.Get("Nav_Profiles"), Wpf.Ui.Controls.SymbolRegular.Color24)
     {
         _app = app;
         _upgrade = upgrade;
+        _externalReset = _app.HasExternalReset;
         Editor = new ProfileEditorViewModel(app, upgrade);
-        _app.ConfigChanged += (_, _) => Rebuild();
-        _app.StateChanged += (_, _) => Refresh();
-        _app.PowerChanged += (_, _) => Refresh();
-        _app.ProfileEdited += (_, id) =>
-        {
-            if (Profiles.FirstOrDefault(p => p.Id == id) is { } item && _app.FindProfile(id) is { } profile)
-                item.Update(profile, item.IsActive, _app.HotkeyFailure(id), item.IsLocked);
-        };
-        _app.MonitorsChanged += (_, _) => RefreshWarnings();
-        _app.MonitorLevelsChanged += (_, _) => Editor.RefreshHardware();
-        _app.ModeAbilitiesChanged += (_, _) => Editor.RefreshHardware();
-        _app.ExternalResetDetected += (_, _) =>
-        {
-            _externalReset = true;
-            RefreshWarnings();
-        };
+        _app.ConfigChanged += OnConfigChanged;
+        _app.StateChanged += OnStateChanged;
+        _app.PowerChanged += OnPowerChanged;
+        _app.ProfileEdited += OnProfileEdited;
+        _app.MonitorsChanged += OnMonitorsChanged;
+        _app.MonitorLevelsChanged += OnHardwareChanged;
+        _app.ModeAbilitiesChanged += OnHardwareChanged;
+        _app.ExternalResetDetected += OnExternalResetDetected;
         Rebuild();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _app.ConfigChanged -= OnConfigChanged;
+        _app.StateChanged -= OnStateChanged;
+        _app.PowerChanged -= OnPowerChanged;
+        _app.ProfileEdited -= OnProfileEdited;
+        _app.MonitorsChanged -= OnMonitorsChanged;
+        _app.MonitorLevelsChanged -= OnHardwareChanged;
+        _app.ModeAbilitiesChanged -= OnHardwareChanged;
+        _app.ExternalResetDetected -= OnExternalResetDetected;
+        Profiles.Clear();
+        Tiles.Clear();
+        Warnings.Clear();
+    }
+
+    private void OnConfigChanged(object? sender, EventArgs e) => Rebuild();
+
+    private void OnStateChanged(object? sender, ChangeSource source) => Refresh();
+
+    private void OnPowerChanged(object? sender, EventArgs e) => Refresh();
+
+    private void OnProfileEdited(object? sender, Guid id)
+    {
+        if (Profiles.FirstOrDefault(p => p.Id == id) is { } item && _app.FindProfile(id) is { } profile)
+            item.Update(profile, item.IsActive, _app.HotkeyFailure(id), item.IsLocked);
+    }
+
+    private void OnMonitorsChanged(object? sender, EventArgs e) => RefreshWarnings();
+
+    private void OnHardwareChanged(object? sender, EventArgs e) => Editor.RefreshHardware();
+
+    private void OnExternalResetDetected(object? sender, EventArgs e)
+    {
+        _externalReset = true;
+        RefreshWarnings();
     }
 
     public ObservableCollection<ProfileItemViewModel> Profiles { get; } = [];

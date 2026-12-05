@@ -33,14 +33,28 @@ public sealed class TrayService : IDisposable
     private readonly byte[] _pausedIcon = LoadResource("Assets/DispHub-paused.ico");
     private readonly DispatcherTimer _retry = new() { Interval = RetryInterval };
     private readonly Func<Views.QuickPanel> _createPanel;
+    private readonly Action _beforeShowUi;
+    private readonly Action _onUiClosed;
     private Views.QuickPanel? _panel;
+    private DateTime _panelClosedAt;
     private ContextMenu? _menu;
     private int _retries;
     private bool _paused;
 
-    public TrayService(AppController app, ShellMessageRouter router, nint hostWindow, Action openWindow, Action exit, Func<Views.QuickPanel> createPanel, ILogger logger)
+    public TrayService(
+        AppController app,
+        ShellMessageRouter router,
+        nint hostWindow,
+        Action openWindow,
+        Action exit,
+        Func<Views.QuickPanel> createPanel,
+        ILogger logger,
+        Action? beforeShowUi = null,
+        Action? onUiClosed = null)
     {
         _createPanel = createPanel;
+        _beforeShowUi = beforeShowUi ?? (() => { });
+        _onUiClosed = onUiClosed ?? (() => { });
         ArgumentNullException.ThrowIfNull(router);
         _app = app;
         _host = hostWindow;
@@ -57,8 +71,11 @@ public sealed class TrayService : IDisposable
         _app.StateChanged += (_, _) => Refresh();
         _app.ConfigChanged += (_, _) => Refresh();
         _app.PowerChanged += (_, _) => Refresh();
-        _app.QuickPanelRequested += (_, _) => (_panel ??= _createPanel()).Toggle();
+        _app.QuickPanelRequested += (_, _) => TogglePanel();
     }
+
+    /// <summary>True while either the quick panel or the tray context menu is open.</summary>
+    public bool HasOpenUi => _panel is not null || _menu is not null;
 
     /// <summary>Adds the icon. Right after sign-in the taskbar may not be ready yet, so it keeps trying for a minute.</summary>
     public void Show()
@@ -107,6 +124,16 @@ public sealed class TrayService : IDisposable
     public void Dispose()
     {
         _retry.Stop();
+        if (_panel is { } panel)
+        {
+            _panel = null;
+            panel.Close();
+        }
+        if (_menu is { } menu)
+        {
+            _menu = null;
+            menu.IsOpen = false;
+        }
         _icon.Dispose();
     }
 
@@ -115,7 +142,7 @@ public sealed class TrayService : IDisposable
         switch (action)
         {
             case TrayIconAction.Select when _app.Config.Ui.TrayLeftClick == TrayClickAction.QuickPanel:
-                (_panel ??= _createPanel()).Toggle();
+                TogglePanel();
                 break;
             case TrayIconAction.Select when _app.Config.Ui.TrayLeftClick == TrayClickAction.ShowProfileMenu:
             case TrayIconAction.ContextMenu:
@@ -129,6 +156,31 @@ public sealed class TrayService : IDisposable
                 _onNotificationClick?.Invoke();
                 break;
         }
+    }
+
+    private void TogglePanel()
+    {
+        // Clicking the icon while the panel is open deactivates and closes it; don't reopen straight away.
+        if (_panel is not null)
+        {
+            _panel.CloseAnimated();
+            return;
+        }
+        if (DateTime.UtcNow - _panelClosedAt < TimeSpan.FromMilliseconds(250))
+            return;
+
+        MemoryTrim.Cancel();
+        _beforeShowUi();
+        Views.QuickPanel panel = _createPanel();
+        _panel = panel;
+        panel.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_panel, panel))
+                _panel = null;
+            _panelClosedAt = DateTime.UtcNow;
+            _onUiClosed();
+        };
+        panel.ShowPanel();
     }
 
     /// <summary>The icon shows "off" when DispHub, or all its profiles, are off.</summary>
@@ -149,14 +201,25 @@ public sealed class TrayService : IDisposable
 
     private void ShowMenu()
     {
+        MemoryTrim.Cancel();
+        _beforeShowUi();
         // A click that reaches the icon while its menu is open replaces the menu rather than adding a second one.
         if (_menu is not null)
             _menu.IsOpen = false;
         // The menu only closes when clicking elsewhere if DispHub owns the foreground; clicking the icon allows that.
         WindowHelpers.BringToFront(_host);
-        _menu = BuildMenu();
-        _menu.Placement = PlacementMode.MousePoint;
-        _menu.IsOpen = true;
+        ContextMenu menu = BuildMenu();
+        _menu = menu;
+        menu.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_menu, menu))
+            {
+                _menu = null;
+                _onUiClosed();
+            }
+        };
+        menu.Placement = PlacementMode.MousePoint;
+        menu.IsOpen = true;
     }
 
     private ContextMenu BuildMenu()

@@ -20,32 +20,27 @@ public partial class QuickPanel : Wpf.Ui.Controls.FluentWindow
 {
     private const double Gap = 12;
     private readonly QuickPanelViewModel _viewModel;
-    private DateTime _hiddenAt;
+    private bool _closing;
+    private bool _closed;
 
     public QuickPanel(QuickPanelViewModel viewModel)
     {
         _viewModel = viewModel;
         DataContext = viewModel;
         InitializeComponent();
-        viewModel.CloseRequested += (_, _) => HideAnimated();
-        Deactivated += (_, _) => HideAnimated();
+        viewModel.CloseRequested += OnCloseRequested;
+        Deactivated += (_, _) => CloseAnimated();
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape)
-                HideAnimated();
+                CloseAnimated();
         };
         SourceInitialized += (_, _) => WindowHelpers.MakeToolWindow(new WindowInteropHelper(this).Handle);
     }
 
-    /// <summary>Shows the panel, or hides it when it's open (a second click on the icon).</summary>
-    public void Toggle()
+    /// <summary>Shows the panel next to the taskbar and slides it in.</summary>
+    public void ShowPanel()
     {
-        // Clicking the icon first deactivates the panel; don't reopen it straight away.
-        if (IsVisible || DateTime.UtcNow - _hiddenAt < TimeSpan.FromMilliseconds(250))
-        {
-            HideAnimated();
-            return;
-        }
         _viewModel.Refresh();
         Opacity = 0;
         Show();
@@ -72,17 +67,32 @@ public partial class QuickPanel : Wpf.Ui.Controls.FluentWindow
         BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)));
     }
 
-    private void HideAnimated()
+    /// <summary>Fades the panel out and closes it so its window, GPU surfaces and preview bitmaps are released.</summary>
+    public void CloseAnimated()
     {
-        if (!IsVisible)
+        if (_closing || !IsVisible)
             return;
-        _hiddenAt = DateTime.UtcNow;
+        _closing = true;
         var fade = new DoubleAnimation(Opacity, 0, TimeSpan.FromMilliseconds(100));
         fade.Completed += (_, _) =>
         {
-            Hide();
-            BeginAnimation(OpacityProperty, null);
+            if (!_closed)
+                Close();
         };
         BeginAnimation(OpacityProperty, fade);
     }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _closing = true;
+        _closed = true;
+        _viewModel.CloseRequested -= OnCloseRequested;
+        BeginAnimation(OpacityProperty, null);
+        Slide.BeginAnimation(TranslateTransform.YProperty, null);
+        DataContext = null;
+        _viewModel.Dispose();
+        base.OnClosed(e);
+    }
+
+    private void OnCloseRequested(object? sender, EventArgs e) => CloseAnimated();
 }

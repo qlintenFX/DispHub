@@ -27,6 +27,7 @@ public sealed class QuickPanelViewModelTests : IDisposable
 
     public void Dispose()
     {
+        _panel.Dispose();
         _app.Dispose();
         _dir.Dispose();
     }

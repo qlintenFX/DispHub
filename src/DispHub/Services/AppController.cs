@@ -91,7 +91,11 @@ public sealed class AppController : IDisposable
             _logger.LogWarning("Config fix: {Fix}", fix);
 
         _colors.StatusChanged += (_, _) => _dispatcher.BeginInvoke(OnMonitorsChanged);
-        _colors.ExternalResetDetected += (_, _) => _dispatcher.BeginInvoke(() => ExternalResetDetected?.Invoke(this, EventArgs.Empty));
+        _colors.ExternalResetDetected += (_, _) => _dispatcher.BeginInvoke(() =>
+        {
+            HasExternalReset = true;
+            ExternalResetDetected?.Invoke(this, EventArgs.Empty);
+        });
         if (_brightness is not null)
         {
             _brightness.Changed += (_, _) => _dispatcher.BeginInvoke(() => MonitorLevelsChanged?.Invoke(this, EventArgs.Empty));
@@ -211,6 +215,12 @@ public sealed class AppController : IDisposable
     public event EventHandler<Guid>? ProfileEdited;
 
     public event EventHandler? ExternalResetDetected;
+
+    /// <summary>Another program repeatedly reset the display colours during this session.</summary>
+    public bool HasExternalReset { get; private set; }
+
+    /// <summary>The UI language was changed in Settings and awaits a restart.</summary>
+    public bool LanguageNeedsRestart { get; set; }
 
     /// <summary>The quick panel hotkey was pressed.</summary>
     public event EventHandler? QuickPanelRequested;
@@ -522,10 +532,29 @@ public sealed class AppController : IDisposable
     internal void OnForegroundChanged()
     {
         LearnRulePath();
-        // Only re-evaluate when it can matter, so switching windows costs nothing without app rules.
-        if (Config.AppRules.Count > 0 || _manual is not null)
+        // Only re-evaluate when switching windows can actually change what is applied, so ordinary Alt+Tabs in the
+        // tray allocate nothing and leave the worker threads asleep.
+        if (ForegroundCanChangeRule())
             Evaluate(ChangeSource.Automation);
         ForegroundChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool ForegroundCanChangeRule()
+    {
+        if (_manual is not null)
+            return true;
+        if (Config.AppRules.Count == 0)
+            return false;
+        if (Current is null || Current.Reason == TargetReason.AppRule)
+            return true;
+        if (ForegroundExecutable is not { } path)
+            return false;
+        foreach (AppRule rule in Config.AppRules)
+        {
+            if (rule.Enabled && RuleEngine.Matches(rule, path))
+                return true;
+        }
+        return false;
     }
 
     /// <summary>

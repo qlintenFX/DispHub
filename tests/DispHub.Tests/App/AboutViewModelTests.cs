@@ -31,7 +31,7 @@ public sealed class AboutViewModelTests : IDisposable
     {
         var license = new FakeLicenseService(startAsPro: true);
         var upgrade = new FakeUpgrade(license);
-        var about = new AboutViewModel(_app, license, upgrade);
+        using var about = new AboutViewModel(_app, license, upgrade);
 
         about.OnShown();
         await WaitForAsync(() => about.HasTips);
@@ -47,7 +47,7 @@ public sealed class AboutViewModelTests : IDisposable
     public async Task Tips_StayHiddenOutsideTheStore()
     {
         var license = new UnlockedLicenseService();
-        var about = new AboutViewModel(_app, license, new FakeUpgrade(license));
+        using var about = new AboutViewModel(_app, license, new FakeUpgrade(license));
 
         about.OnShown();
         await Task.Yield();

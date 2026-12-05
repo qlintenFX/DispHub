@@ -22,17 +22,24 @@ public static class GdiGamma
     /// <summary>Readback tolerance: drivers round ramps to their LUT precision (often 10 bits).</summary>
     private const int ReadbackTolerance = 512;
 
-    public static unsafe GammaRamp? TryGet(string deviceName)
+    public static GammaRamp? TryGet(string deviceName)
     {
+        var ramp = new GammaRamp();
+        return TryGet(deviceName, ramp) ? ramp : null;
+    }
+
+    /// <summary>Reads the hardware ramp into <paramref name="destination"/> without allocating a new ramp.</summary>
+    public static unsafe bool TryGet(string deviceName, GammaRamp destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
         HDC dc = PInvoke.CreateDCW(deviceName, null, null, null);
         if (dc.IsNull)
-            return null;
+            return false;
         try
         {
-            var ramp = new GammaRamp();
-            fixed (ushort* values = ramp)
+            fixed (ushort* values = destination)
             {
-                return PInvoke.GetDeviceGammaRamp(dc, values) ? ramp : null;
+                return PInvoke.GetDeviceGammaRamp(dc, values);
             }
         }
         finally

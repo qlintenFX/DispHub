@@ -18,6 +18,16 @@ public interface IDisplayBackend : IDisposable
 
     GammaRamp? GetRamp(string deviceName);
 
+    /// <summary>Reads the current ramp into <paramref name="destination"/> without allocating on the watchdog loop.</summary>
+    bool TryGetRamp(string deviceName, GammaRamp destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        if (GetRamp(deviceName) is not { } ramp)
+            return false;
+        destination.CopyFrom(ramp);
+        return true;
+    }
+
     GammaResult SetRamp(string deviceName, GammaRamp ramp);
 
     /// <summary>How far Windows lets a ramp deviate from identity right now.</summary>
@@ -46,6 +56,8 @@ public sealed class WindowsDisplayBackend : IDisplayBackend
     public IReadOnlyList<MonitorInfo> GetMonitors() => DisplayEnumerator.GetMonitors();
 
     public GammaRamp? GetRamp(string deviceName) => GdiGamma.TryGet(deviceName);
+
+    public bool TryGetRamp(string deviceName, GammaRamp destination) => GdiGamma.TryGet(deviceName, destination);
 
     public GammaResult SetRamp(string deviceName, GammaRamp ramp) => GdiGamma.Set(deviceName, ramp);
 

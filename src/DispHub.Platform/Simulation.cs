@@ -80,6 +80,15 @@ public sealed class SimulatedDisplayBackend(IDisplayBackend real, SimulatedMonit
 
     public GammaRamp? GetRamp(string deviceName) => SimulatedMonitor.Is(deviceName) ? monitor.Ramp : real.GetRamp(deviceName);
 
+    public bool TryGetRamp(string deviceName, GammaRamp destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        if (!SimulatedMonitor.Is(deviceName))
+            return real.TryGetRamp(deviceName, destination);
+        destination.CopyFrom(monitor.Ramp);
+        return true;
+    }
+
     public GammaResult SetRamp(string deviceName, GammaRamp ramp)
     {
         if (!SimulatedMonitor.Is(deviceName))

@@ -23,7 +23,7 @@ namespace DispHub.ViewModels;
 /// Custom is there for more than two changes or different days. Underneath, every mode is a list of slots, so
 /// the rule engine doesn't care which one the user picked. Free users can set one up and see it; running it is Pro.
 /// </summary>
-public sealed partial class ScheduleViewModel : PageViewModel
+public sealed partial class ScheduleViewModel : PageViewModel, IDisposable
 {
     private static readonly TimeOnly DefaultTurnOn = new(21, 0), DefaultTurnOff = new(7, 0);
 
@@ -34,6 +34,7 @@ public sealed partial class ScheduleViewModel : PageViewModel
     private List<ScheduleSlot>? _customSlots;
     private bool _loading;
     private bool _ownChange;
+    private bool _disposed;
 
     public ScheduleViewModel(AppController app, IUpgradeService upgrade, TimeProvider time)
         : base(Loc.Get("Nav_Schedule"), Wpf.Ui.Controls.SymbolRegular.CalendarClock24)
@@ -42,17 +43,38 @@ public sealed partial class ScheduleViewModel : PageViewModel
         _upgrade = upgrade;
         _time = time;
         _clock.Tick += (_, _) => RefreshTimeline();
-        _app.ConfigChanged += (_, _) =>
-        {
-            if (_ownChange)
-                RefreshTimeline();
-            else
-                Load();
-        };
-        _app.StateChanged += (_, _) => RefreshStatus();
-        _app.PowerChanged += (_, _) => RefreshStatus();
+        _app.ConfigChanged += OnConfigChanged;
+        _app.StateChanged += OnStateChanged;
+        _app.PowerChanged += OnPowerChanged;
         Load();
     }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        _disposed = true;
+        _clock.Stop();
+        _app.ConfigChanged -= OnConfigChanged;
+        _app.StateChanged -= OnStateChanged;
+        _app.PowerChanged -= OnPowerChanged;
+        Segments = [];
+        Changes.Clear();
+        ProfileChoices.Clear();
+        LocationResults.Clear();
+    }
+
+    private void OnConfigChanged(object? sender, EventArgs e)
+    {
+        if (_ownChange)
+            RefreshTimeline();
+        else
+            Load();
+    }
+
+    private void OnStateChanged(object? sender, ChangeSource source) => RefreshStatus();
+
+    private void OnPowerChanged(object? sender, EventArgs e) => RefreshStatus();
 
     public ObservableCollection<ProfileChoice> ProfileChoices { get; } = [];
     public ObservableCollection<ScheduleChangeItem> Changes { get; } = [];
