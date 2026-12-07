@@ -47,7 +47,7 @@ public interface IMonitorModes : IDisposable
     /// </summary>
     void Apply(IReadOnlyDictionary<string, ModeTarget> targets, bool byHand);
 
-    /// <summary>Puts back every mode a profile changed. Blocks up to <paramref name="timeout"/>.</summary>
+    /// <summary>Puts back every mode a profile changed, for the exit: later requests are ignored. Blocks up to <paramref name="timeout"/>.</summary>
     bool RestoreAll(TimeSpan timeout);
 }
 
@@ -77,6 +77,8 @@ public sealed class MonitorModes : IMonitorModes
     private bool _stopping;
 
     // Worker thread only.
+    /// <summary>The exit restore ran: nothing is changed again, not even by a display change during the exit.</summary>
+    private bool _restored;
     private readonly Dictionary<string, MonitorInfo> _monitors = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ModeAbilities> _abilities = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SavedMode> _originals = new(StringComparer.OrdinalIgnoreCase);
@@ -196,10 +198,13 @@ public sealed class MonitorModes : IMonitorModes
                 if (restore is not null)
                 {
                     restore.TrySetResult(RestoreOriginals());
-                    continue;
+                    _restored = true;
                 }
+                // Dispose's signal may have arrived with the restore's: stop now rather than wait for another.
                 if (stopping)
                     return;
+                if (_restored)
+                    continue;
 
                 if (monitors is not null)
                 {
