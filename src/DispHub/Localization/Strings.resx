@@ -641,13 +641,16 @@ It also supports development of DispHub.</value>
     <value>Add app</value>
   </data>
   <data name="Apps_PickTitle" xml:space="preserve">
-    <value>Pick a running app</value>
+    <value>Pick an app</value>
   </data>
   <data name="Apps_Browse" xml:space="preserve">
     <value>Browse</value>
   </data>
   <data name="Apps_Search" xml:space="preserve">
-    <value>Search running apps</value>
+    <value>Search apps</value>
+  </data>
+  <data name="Apps_NotRunning" xml:space="preserve">
+    <value>Not running</value>
   </data>
   <data name="Apps_EmptyTitle" xml:space="preserve">
     <value>No apps yet</value>

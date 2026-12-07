@@ -80,7 +80,7 @@
         Icon="{ui:SymbolIcon Add24}" />
     </ctl:SectionHeader>
 
-    <!-- Picker: running programs -->
+    <!-- Picker: running programs, and installed ones that match a search -->
     <Border
       Padding="16,14"
       Style="{StaticResource SettingCard}"

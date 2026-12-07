@@ -626,13 +626,16 @@ Inoltre sostieni lo sviluppo di DispHub.</value>
     <value>Aggiungi app</value>
   </data>
   <data name="Apps_PickTitle" xml:space="preserve">
-    <value>Scegli un'app in esecuzione</value>
+    <value>Scegli un'app</value>
   </data>
   <data name="Apps_Browse" xml:space="preserve">
     <value>Sfoglia</value>
   </data>
   <data name="Apps_Search" xml:space="preserve">
-    <value>Cerca app in esecuzione</value>
+    <value>Cerca app</value>
+  </data>
+  <data name="Apps_NotRunning" xml:space="preserve">
+    <value>Non in esecuzione</value>
   </data>
   <data name="Apps_EmptyTitle" xml:space="preserve">
     <value>Nessuna app</value>

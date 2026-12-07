@@ -641,13 +641,16 @@ Pro 为一次性购买,解锁:
     <value>添加应用</value>
   </data>
   <data name="Apps_PickTitle" xml:space="preserve">
-    <value>选择正在运行的应用</value>
+    <value>选择应用</value>
   </data>
   <data name="Apps_Browse" xml:space="preserve">
     <value>浏览</value>
   </data>
   <data name="Apps_Search" xml:space="preserve">
-    <value>搜索正在运行的应用</value>
+    <value>搜索应用</value>
+  </data>
+  <data name="Apps_NotRunning" xml:space="preserve">
+    <value>未运行</value>
   </data>
   <data name="Apps_EmptyTitle" xml:space="preserve">
     <value>还没有应用</value>

@@ -641,13 +641,16 @@ DispHub 개발을 지원하는 일이기도 합니다.</value>
     <value>앱 추가</value>
   </data>
   <data name="Apps_PickTitle" xml:space="preserve">
-    <value>실행 중인 앱 선택</value>
+    <value>앱 선택</value>
   </data>
   <data name="Apps_Browse" xml:space="preserve">
     <value>찾아보기</value>
   </data>
   <data name="Apps_Search" xml:space="preserve">
-    <value>실행 중인 앱 검색</value>
+    <value>앱 검색</value>
+  </data>
+  <data name="Apps_NotRunning" xml:space="preserve">
+    <value>실행 중이 아님</value>
   </data>
   <data name="Apps_EmptyTitle" xml:space="preserve">
     <value>아직 앱이 없습니다</value>

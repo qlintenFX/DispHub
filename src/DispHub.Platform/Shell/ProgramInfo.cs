@@ -17,6 +17,9 @@ namespace DispHub.Platform.Shell;
 /// <summary>A program with a window on screen.</summary>
 public sealed record RunningProgram(string Path, string Name, string WindowTitle);
 
+/// <summary>A program its installer listed in Installed apps, with the name it gave there.</summary>
+public sealed record InstalledProgram(string Path, string Name);
+
 /// <summary>Names, icons and the list of running programs, for picking an app to make a rule for.</summary>
 public static class ProgramInfo
 {
@@ -83,13 +86,21 @@ public static class ProgramInfo
             if (Existing(key?.GetValue(null) as string) is { } path)
                 return path;
         }
-        return Installed.Value.GetValueOrDefault(name);
+        return InstalledList.Value.FirstOrDefault(p => IsNamed(p.Path, name))?.Path;
     }
 
-    /// <summary>Installed programs by file name, from the DisplayIcon of each entry in Installed apps.</summary>
-    private static readonly Lazy<Dictionary<string, string>> Installed = new(() =>
+    /// <summary>The apps listed in Installed apps, by name, read once.</summary>
+    public static IReadOnlyList<InstalledProgram> Installed() => InstalledList.Value;
+
+    /// <summary>
+    /// Programs from the DisplayIcon of each entry in Installed apps, leaving out uninstallers, set-up programs (and the
+    /// copies Windows Installer and other installers keep of them) and parts of Windows.
+    /// </summary>
+    private static readonly Lazy<IReadOnlyList<InstalledProgram>> InstalledList = new(() =>
     {
-        var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var found = new Dictionary<string, InstalledProgram>(StringComparer.OrdinalIgnoreCase);
+        string installerCache = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Installer");
+        string packageCache = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Package Cache");
         (RegistryHive Hive, RegistryView View)[] places =
             [(RegistryHive.CurrentUser, RegistryView.Default), (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32)];
         foreach ((RegistryHive hive, RegistryView view) in places)
@@ -103,12 +114,29 @@ public static class ProgramInfo
                 using RegistryKey? entry = apps.OpenSubKey(app);
                 // C:\Program Files\VideoLAN\VLC\vlc.exe, sometimes with ",0" after it
                 string? icon = (entry?.GetValue("DisplayIcon") as string)?.Split(',')[0];
-                if (Existing(icon) is { } path && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                    found.TryAdd(System.IO.Path.GetFileName(path), path);
+                if (Existing(icon) is { } path && IsApp(path, installerCache, packageCache))
+                {
+                    string? listed = (entry!.GetValue("DisplayName") as string)?.Trim();
+                    found.TryAdd(path, new InstalledProgram(path, string.IsNullOrEmpty(listed) ? DisplayName(path) : listed));
+                }
             }
         }
-        return found;
+        return [.. found.Values.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
     });
+
+    /// <summary>Whether an installed program's icon file is an app someone could make a rule for.</summary>
+    internal static bool IsApp(string path, string installerCache, string packageCache)
+    {
+        string name = System.IO.Path.GetFileNameWithoutExtension(path);
+        return path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            && !name.StartsWith("unins", StringComparison.OrdinalIgnoreCase)
+            && !name.EndsWith("setup", StringComparison.OrdinalIgnoreCase)
+            && !name.EndsWith("installer", StringComparison.OrdinalIgnoreCase)
+            && !Under(installerCache) && !Under(packageCache)
+            && !ShellPrograms.Contains(path);
+
+        bool Under(string folder) => path.StartsWith(folder + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static bool IsNamed(string path, string name) =>
         string.Equals(System.IO.Path.GetFileName(path), name, StringComparison.OrdinalIgnoreCase);
