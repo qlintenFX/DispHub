@@ -75,6 +75,8 @@ EVENT_SYSTEM_MINIMIZEEND
 IsIconic
 WINEVENT_OUTOFCONTEXT
 WINEVENT_SKIPOWNPROCESS
+GetClassName
+FindWindowEx
 
 // Windows
 GetCursorPos
@@ -143,3 +145,8 @@ ENUM_DISPLAY_SETTINGS_MODE
 CredRead
 CredWrite
 CredFree
+
+// Tests: hidden windows shaped like a Store app's frame
+RegisterClassEx
+CreateWindowEx
+DestroyWindow
