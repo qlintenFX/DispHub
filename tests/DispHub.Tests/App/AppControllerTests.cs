@@ -485,7 +485,7 @@ public sealed class AppControllerTests : IDisposable
 
         await _license.PurchaseProAsync(0);
         app.SetProfileMonitorBrightness(standard.Id, 40);
-        Assert.Equal(40, brightness.Last!["m1"]);
+        Assert.Equal(new LevelTarget(standard.Id, 40), brightness.Last!["m1"]);
 
         app.SetProfilesOn(false, ChangeSource.Editor);
         Assert.Null(brightness.Last!["m1"]);
@@ -603,7 +603,7 @@ public sealed class AppControllerTests : IDisposable
 
     internal sealed class FakeBrightness : IMonitorBrightness
     {
-        public IReadOnlyDictionary<string, int?>? Last { get; private set; }
+        public IReadOnlyDictionary<string, LevelTarget?>? Last { get; private set; }
         public bool Restored { get; private set; }
 
         /// <summary>What <see cref="RestoreAll"/> reports is still to put back, like a monitor that isn't connected.</summary>
@@ -638,7 +638,7 @@ public sealed class AppControllerTests : IDisposable
         {
         }
 
-        public void Apply(IReadOnlyDictionary<string, int?> targets) => Last = targets;
+        public void Apply(IReadOnlyDictionary<string, LevelTarget?> targets) => Last = targets;
 
         public void SetLevel(string monitorKey, int percent) => Sent.Add((monitorKey, percent));
 

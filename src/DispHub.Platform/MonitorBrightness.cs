@@ -6,6 +6,9 @@ using Microsoft.Extensions.Logging;
 
 namespace DispHub.Platform;
 
+/// <summary>The brightness a profile wants on a screen, in percent, and which profile wants it.</summary>
+public readonly record struct LevelTarget(Guid Profile, int Percent);
+
 /// <summary>Screens' own brightness (a laptop's through Windows, monitors over DDC/CI), set on a thread of its own.</summary>
 public interface IMonitorBrightness : IDisposable
 {
@@ -27,8 +30,11 @@ public interface IMonitorBrightness : IDisposable
     /// <summary>Finds which of these screens answer.</summary>
     void Refresh(IReadOnlyList<MonitorInfo> monitors);
 
-    /// <summary>What profiles want, by monitor key: a percentage, or null to put back the level from before. Latest call wins.</summary>
-    void Apply(IReadOnlyDictionary<string, int?> targets);
+    /// <summary>
+    /// What profiles want, by monitor key: a level, or null to put back the level from before. Latest call wins. A
+    /// level is set once: a change by hand afterwards stays until another profile, or another level, is wanted.
+    /// </summary>
+    void Apply(IReadOnlyDictionary<string, LevelTarget?> targets);
 
     /// <summary>Sets a monitor's brightness by hand, as its own buttons would (the Displays page).</summary>
     void SetLevel(string monitorKey, int percent);
@@ -53,7 +59,7 @@ public sealed class MonitorBrightness : IMonitorBrightness
 
     // Guarded by _gate.
     private IReadOnlyList<MonitorInfo>? _pendingMonitors;
-    private IReadOnlyDictionary<string, int?>? _pendingTargets;
+    private IReadOnlyDictionary<string, LevelTarget?>? _pendingTargets;
     private readonly Dictionary<string, int> _pendingManual = new(StringComparer.OrdinalIgnoreCase);
     private TaskCompletionSource<bool>? _pendingRestore;
     private bool _pendingReread;
@@ -65,10 +71,11 @@ public sealed class MonitorBrightness : IMonitorBrightness
     private readonly Dictionary<string, MonitorInfo> _devices = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _levels = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _originals = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyDictionary<string, int?> _targets = new Dictionary<string, int?>();
+    private IReadOnlyDictionary<string, LevelTarget?> _targets = new Dictionary<string, LevelTarget?>();
 
-    // The level a profile last set per screen: set once, so a change by hand afterwards stays until the profile changes.
-    private readonly Dictionary<string, int> _applied = new(StringComparer.OrdinalIgnoreCase);
+    // What a profile last set per screen: set once, so a change by hand afterwards stays until the profile changes.
+    // The profile counts, not only the level: two profiles at the same level each put theirs back.
+    private readonly Dictionary<string, LevelTarget> _applied = new(StringComparer.OrdinalIgnoreCase);
     private IDisposable? _watch;
 
     private volatile IReadOnlyDictionary<string, int> _published = new Dictionary<string, int>();
@@ -100,7 +107,7 @@ public sealed class MonitorBrightness : IMonitorBrightness
         Wake();
     }
 
-    public void Apply(IReadOnlyDictionary<string, int?> targets)
+    public void Apply(IReadOnlyDictionary<string, LevelTarget?> targets)
     {
         lock (_gate)
             _pendingTargets = targets;
@@ -171,7 +178,7 @@ public sealed class MonitorBrightness : IMonitorBrightness
         {
             _wake.WaitOne();
             IReadOnlyList<MonitorInfo>? monitors;
-            IReadOnlyDictionary<string, int?>? targets;
+            IReadOnlyDictionary<string, LevelTarget?>? targets;
             Dictionary<string, int> manual;
             TaskCompletionSource<bool>? restore;
             bool stopping, reread;
@@ -262,8 +269,8 @@ public sealed class MonitorBrightness : IMonitorBrightness
         bool originalsChanged = false;
         foreach (string key in _devices.Keys)
         {
-            int? target = _targets.GetValueOrDefault(key);
-            if (target is { } percent)
+            LevelTarget? target = _targets.GetValueOrDefault(key);
+            if (target is { } wanted)
             {
                 // The level from before the first change is what comes back afterwards.
                 if (!_originals.ContainsKey(key) && _levels.TryGetValue(key, out int current))
@@ -271,11 +278,15 @@ public sealed class MonitorBrightness : IMonitorBrightness
                     _originals[key] = current;
                     originalsChanged = true;
                 }
-                if (_applied.GetValueOrDefault(key, -1) == percent)
+                if (_applied.TryGetValue(key, out LevelTarget done) && done == wanted)
                     continue;
-                changed |= Write(key, percent);
-                if (_levels.GetValueOrDefault(key, -1) == percent)
-                    _applied[key] = percent;
+                // Written even when the screen seems to be there already: what was last read may be out of date
+                // (a monitor's own buttons), and a profile switch that does nothing looks broken.
+                if (Write(key, wanted.Percent, always: true))
+                {
+                    changed = true;
+                    _applied[key] = wanted;
+                }
             }
             else
             {
@@ -283,7 +294,7 @@ public sealed class MonitorBrightness : IMonitorBrightness
                 if (_originals.Remove(key, out int original))
                 {
                     originalsChanged = true;
-                    changed |= Write(key, original);
+                    changed |= Write(key, original, always: true);
                 }
             }
         }
@@ -292,9 +303,10 @@ public sealed class MonitorBrightness : IMonitorBrightness
         return changed;
     }
 
-    private bool Write(string key, int percent)
+    /// <summary>Sets a screen's level; unless <paramref name="always"/>, only when it isn't known to be there already.</summary>
+    private bool Write(string key, int percent, bool always = false)
     {
-        if (!_devices.TryGetValue(key, out MonitorInfo? device) || _levels.GetValueOrDefault(key, -1) == percent)
+        if (!_devices.TryGetValue(key, out MonitorInfo? device) || (!always && _levels.GetValueOrDefault(key, -1) == percent))
             return false;
         if (!_hardware.WriteLevel(device, percent))
         {

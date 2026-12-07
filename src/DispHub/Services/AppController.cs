@@ -709,14 +709,14 @@ public sealed class AppController : IDisposable
     }
 
     /// <summary>The own brightness each monitor's profile asks for (Pro), or null to leave or put back the usual level.</summary>
-    private Dictionary<string, int?> MonitorLevelTargets(RuleOutput output)
+    private Dictionary<string, LevelTarget?> MonitorLevelTargets(RuleOutput output)
     {
-        var levels = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
+        var levels = new Dictionary<string, LevelTarget?>(StringComparer.OrdinalIgnoreCase);
         bool allowed = Features.MonitorBrightnessInProfiles;
         foreach ((string key, MonitorTarget target) in output.Monitors)
         {
-            levels[key] = allowed && target.Settings is not null && target.ProfileId is { } id
-                ? FindProfile(id)?.MonitorBrightness
+            levels[key] = allowed && target.Settings is not null && target.ProfileId is { } id && FindProfile(id)?.MonitorBrightness is { } level
+                ? new LevelTarget(id, level)
                 : null;
         }
         return levels;
