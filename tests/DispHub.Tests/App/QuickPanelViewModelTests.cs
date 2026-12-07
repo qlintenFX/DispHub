@@ -5,6 +5,7 @@ using System.ComponentModel;
 using DispHub.Core.Color;
 using DispHub.Core.Config;
 using DispHub.Localization;
+using DispHub.Platform;
 using DispHub.Platform.Store;
 using DispHub.Services;
 using DispHub.Tests.Core;
@@ -106,6 +107,41 @@ public sealed class QuickPanelViewModelTests : IDisposable
             Assert.Same(screen, Assert.Single(panel.Screens));
             Assert.Equal(80, screen.Level);
             Assert.Empty(brightness.Sent);
+        }
+    });
+
+    [Fact]
+    public void ScreenSlider_OnAProfileThatSetsTheScreensBrightness_ChangesTheProfile() => PreviewTests.OnSta(() =>
+    {
+        (QuickPanelViewModel panel, AppControllerTests.FakeBrightness brightness, AppController app) = WithBrightness();
+        using (app)
+        {
+            Guid standard = app.Config.Profiles[0].Id;
+            app.SetProfileMonitorBrightness(standard, 40);
+            panel.Shown();
+
+            panel.Screens[0].Level = 70;
+
+            // Switching away and back brings the new level, not the one from before.
+            Assert.Equal(70, app.FindProfile(standard)!.MonitorBrightness);
+            Assert.Equal(new LevelTarget(standard, 70), brightness.Last!["m1"]);
+            Assert.Empty(brightness.Sent);
+        }
+    });
+
+    [Fact]
+    public void ScreenSlider_WhileItMoves_IsNotPulledBackByLevelsFromBefore() => PreviewTests.OnSta(() =>
+    {
+        (QuickPanelViewModel panel, _, AppController app) = WithBrightness();
+        using (app)
+        {
+            panel.Shown();
+            QuickScreen screen = panel.Screens[0];
+
+            screen.Level = 35;
+            panel.Refresh(); // the screen still reports 60
+
+            Assert.Equal(35, screen.Level);
         }
     });
 

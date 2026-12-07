@@ -210,6 +210,25 @@ public sealed class AppController : IDisposable
     /// <summary>Sets a monitor's own brightness now, as its buttons would.</summary>
     public void SetMonitorLevel(string monitorKey, int percent) => _brightness?.SetLevel(monitorKey, percent);
 
+    /// <summary>
+    /// The quick panel's screen slider. When the profile on screen sets this screen's brightness, the profile keeps
+    /// the new level, as the panel's other sliders adjust it; otherwise it's a change by hand, as the screen's buttons
+    /// would make.
+    /// </summary>
+    public void SetScreenLevel(string monitorKey, int percent)
+    {
+        if (Current is { } current && current.ProfileId is { } id &&
+            current.Monitors.GetValueOrDefault(monitorKey) is { } target && target.ProfileId == id &&
+            ProfileLevel(target) is not null)
+        {
+            SetProfileMonitorBrightness(id, percent);
+        }
+        else
+        {
+            SetMonitorLevel(monitorKey, percent);
+        }
+    }
+
     /// <summary>Reads screens' brightness again, as a monitor's own buttons may have changed it.</summary>
     public void RereadMonitorLevels() => _brightness?.Reread();
 
@@ -712,15 +731,16 @@ public sealed class AppController : IDisposable
     private Dictionary<string, LevelTarget?> MonitorLevelTargets(RuleOutput output)
     {
         var levels = new Dictionary<string, LevelTarget?>(StringComparer.OrdinalIgnoreCase);
-        bool allowed = Features.MonitorBrightnessInProfiles;
         foreach ((string key, MonitorTarget target) in output.Monitors)
-        {
-            levels[key] = allowed && target.Settings is not null && target.ProfileId is { } id && FindProfile(id)?.MonitorBrightness is { } level
-                ? new LevelTarget(id, level)
-                : null;
-        }
+            levels[key] = ProfileLevel(target);
         return levels;
     }
+
+    /// <summary>The own brightness a monitor's profile asks for (Pro), if any.</summary>
+    private LevelTarget? ProfileLevel(MonitorTarget target) =>
+        Features.MonitorBrightnessInProfiles && target.Settings is not null && target.ProfileId is { } id && FindProfile(id)?.MonitorBrightness is { } level
+            ? new LevelTarget(id, level)
+            : null;
 
     /// <summary>
     /// The refresh rate and HDR each display's profile asks for (Pro). Without one, a laptop screen can drop to a

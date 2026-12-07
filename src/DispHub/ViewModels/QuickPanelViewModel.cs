@@ -190,8 +190,13 @@ public sealed partial class QuickPanelViewModel : ObservableObject
 /// <summary>A screen's own brightness: the backlight that its buttons, or the laptop's keys, change.</summary>
 public sealed partial class QuickScreen : ObservableObject
 {
+    /// <summary>How long a level just asked for has to arrive before what the screen reports shows again.</summary>
+    private const long SettleMilliseconds = 1000;
+
     private readonly AppController _app;
     private bool _showing;
+    private int? _sent;
+    private long _sentAt;
 
     public QuickScreen(AppController app, string key, string name, int level)
     {
@@ -209,6 +214,10 @@ public sealed partial class QuickScreen : ObservableObject
     /// <summary>Shows the level the screen reports, without sending it back.</summary>
     internal void Show(int level)
     {
+        // While the slider moves, the screen still reports levels from before: they'd pull the slider back.
+        if (_sent is { } sent && level != sent && Environment.TickCount64 - _sentAt < SettleMilliseconds)
+            return;
+        _sent = null;
         _showing = true;
         try
         {
@@ -222,8 +231,11 @@ public sealed partial class QuickScreen : ObservableObject
 
     partial void OnLevelChanged(int value)
     {
-        if (!_showing)
-            _app.SetMonitorLevel(Key, value);
+        if (_showing)
+            return;
+        _sent = value;
+        _sentAt = Environment.TickCount64;
+        _app.SetScreenLevel(Key, value);
     }
 
     // What screen readers say for the screen's row.
