@@ -13,6 +13,8 @@ public sealed class MonitorBrightnessTests : IDisposable
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
     private static readonly MonitorInfo External = new("ext", "\\\\.\\DISPLAY2", "External", false, false, false, "EXT0001");
     private static readonly MonitorInfo Laptop = new("lap", "\\\\.\\DISPLAY1", "Laptop", true, true, false, "LAP0001");
+    private static readonly Guid Game = Guid.NewGuid();
+    private static readonly Guid Work = Guid.NewGuid();
 
     private readonly FakeHardware _hardware = new();
     private readonly MonitorBrightness _brightness;
@@ -61,13 +63,13 @@ public sealed class MonitorBrightnessTests : IDisposable
     {
         Start();
 
-        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 30 });
+        _brightness.Apply(Wants(30));
         WaitFor(() => ExternalLevel == 30);
-        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 40 });
+        _brightness.Apply(Wants(40));
         WaitFor(() => ExternalLevel == 40);
         Assert.Equal(60, _originals![External.Key]);
 
-        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = null });
+        _brightness.Apply(Wants(null));
         WaitFor(() => ExternalLevel == 60);
         WaitFor(() => _originals is { Count: 0 });
         Assert.Equal(80, _hardware.Levels[Laptop.DeviceName]);
@@ -77,7 +79,7 @@ public sealed class MonitorBrightnessTests : IDisposable
     public void RestoreAll_PutsBackWhatAProfileChanged()
     {
         Start();
-        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 30 });
+        _brightness.Apply(Wants(30));
         WaitFor(() => ExternalLevel == 30);
 
         Assert.True(_brightness.RestoreAll(Wait));
@@ -92,7 +94,7 @@ public sealed class MonitorBrightnessTests : IDisposable
         Start();
         using var hold = new ManualResetEventSlim(false);
         _hardware.Hold = hold;
-        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 30 });
+        _brightness.Apply(Wants(30));
         WaitFor(() => _hardware.Holding);
 
         // The monitor is slow to answer as DispHub exits: the restore times out and Dispose comes straight after.
@@ -109,14 +111,14 @@ public sealed class MonitorBrightnessTests : IDisposable
     public void RestoreAll_IsFinal()
     {
         Start();
-        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 30 });
+        _brightness.Apply(Wants(30));
         WaitFor(() => ExternalLevel == 30);
         Assert.True(_brightness.RestoreAll(Wait));
         int writes = _hardware.Writes;
 
         // A display change or a late profile during the exit.
         _brightness.Refresh([External, Laptop]);
-        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 40 });
+        _brightness.Apply(Wants(40));
         _brightness.SetLevel(Laptop.Key, 10);
 
         Assert.False(SpinWait.SpinUntil(() => _hardware.Writes != writes, TimeSpan.FromMilliseconds(300)));
@@ -151,8 +153,7 @@ public sealed class MonitorBrightnessTests : IDisposable
     public void AChangeByHand_StaysUntilTheProfileChanges()
     {
         Start();
-        var game = new Dictionary<string, int?> { [External.Key] = 30 };
-        _brightness.Apply(game);
+        _brightness.Apply(Wants(30));
         WaitFor(() => ExternalLevel == 30);
 
         // The monitor's own buttons, then DispHub reads it again.
@@ -160,14 +161,44 @@ public sealed class MonitorBrightnessTests : IDisposable
         _brightness.Reread();
         WaitFor(() => _brightness.Levels[External.Key] == 70);
 
-        _brightness.Apply(new Dictionary<string, int?>(game));
+        _brightness.Apply(Wants(30));
 #pragma warning disable S2925 // Verifies the worker does not overwrite the manual level.
         Thread.Sleep(200);
 #pragma warning restore S2925
         Assert.Equal(70, ExternalLevel);
 
-        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 40 });
+        _brightness.Apply(Wants(40));
         WaitFor(() => ExternalLevel == 40);
+    }
+
+    [Fact]
+    public void TwoProfilesAtTheSameLevel_EachPutsItsLevelBack()
+    {
+        Start();
+        _brightness.Apply(Wants(30, Game));
+        WaitFor(() => ExternalLevel == 30);
+        _brightness.SetLevel(External.Key, 70);
+        WaitFor(() => ExternalLevel == 70);
+
+        _brightness.Apply(Wants(30, Work));
+
+        WaitFor(() => ExternalLevel == 30);
+    }
+
+    [Fact]
+    public void AProfilesLevel_IsSetEvenWhenTheScreenSeemsToBeThereAlready()
+    {
+        Start();
+        _brightness.Apply(Wants(30, Game));
+        WaitFor(() => ExternalLevel == 30);
+        _brightness.SetLevel(External.Key, 50);
+        WaitFor(() => ExternalLevel == 50);
+
+        // The monitor's own buttons, which a DDC/CI monitor doesn't report.
+        _hardware.Levels[External.DeviceName] = 70;
+        _brightness.Apply(Wants(50, Work));
+
+        WaitFor(() => ExternalLevel == 50);
     }
 
     [Fact]
@@ -211,12 +242,15 @@ public sealed class MonitorBrightnessTests : IDisposable
         _brightness.Dispose();
 
         _brightness.Refresh([External]);
-        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 30 });
+        _brightness.Apply(Wants(30));
         _brightness.SetLevel(External.Key, 30);
         _brightness.Reread();
         Assert.True(_brightness.RestoreAll(Wait));
         Assert.Equal(60, ExternalLevel);
     }
+
+    private static Dictionary<string, LevelTarget?> Wants(int? percent, Guid? profile = null) =>
+        new() { [External.Key] = percent is { } level ? new LevelTarget(profile ?? Game, level) : null };
 
     private static void WaitFor(Func<bool> condition) =>
         Assert.True(SpinWait.SpinUntil(condition, Wait), "timed out waiting for the brightness thread");
