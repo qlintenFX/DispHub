@@ -184,6 +184,12 @@ Deze wordt toegevoegd als nieuw profiel en meteen ingeschakeld zodat je hem kunt
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>Profielen per app, planningen en instellingen per beeldscherm. Eenmalige aankoop.</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{0} tot en met {1}, daarna {2}.</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>{0} in de aanbieding, normaal {1}.</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>Alle beeldschermen</value>
   </data>

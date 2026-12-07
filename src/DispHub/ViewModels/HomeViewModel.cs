@@ -37,10 +37,11 @@ public sealed partial class HomeViewModel : PageViewModel
     private readonly TimeProvider _time;
     private readonly System.Windows.Threading.DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(30) };
 
-    public HomeViewModel(AppController app, ILicenseService license, IUpgradeService upgrade, TimeProvider time)
+    public HomeViewModel(AppController app, ILicenseService license, IUpgradeService upgrade, ProPrice price, TimeProvider time)
         : base(Loc.Get("Nav_Home"), SymbolRegular.Home24)
     {
         _app = app;
+        Price = price;
         _license = license;
         _upgrade = upgrade;
         _time = time;
@@ -56,6 +57,8 @@ public sealed partial class HomeViewModel : PageViewModel
 
     /// <summary>Asks the main window to show the page with this view model type.</summary>
     public event EventHandler<Type>? NavigateRequested;
+
+    public ProPrice Price { get; }
 
     /// <summary>Asks the main window for its guided tour.</summary>
     public event EventHandler? TourRequested;

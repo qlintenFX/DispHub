@@ -42,21 +42,22 @@ public sealed class MainWindowPagesTests : IDisposable
     {
         var theme = new ThemeService(_app);
         var upgrade = new NoUpgrade();
+        var price = new ProPrice(_license, TimeProvider.System);
         Dictionary<string, int> before = Handlers(_app, _license);
 
         PageViewModel[] pages =
         [
-            new HomeViewModel(_app, _license, upgrade, TimeProvider.System),
+            new HomeViewModel(_app, _license, upgrade, price, TimeProvider.System),
             new ProfilesViewModel(_app, upgrade),
             new ScheduleViewModel(_app, upgrade, TimeProvider.System),
             new AppsViewModel(_app, upgrade),
             new DisplaysViewModel(_app, upgrade),
             new SettingsViewModel(_app, new TrialAutostart(), theme),
-            new AboutViewModel(_app, _license, upgrade),
+            new AboutViewModel(_app, _license, upgrade, price),
         ];
         var main = new MainViewModel(
             (HomeViewModel)pages[0], (ProfilesViewModel)pages[1], (ScheduleViewModel)pages[2], (AppsViewModel)pages[3],
-            (DisplaysViewModel)pages[4], (SettingsViewModel)pages[5], (AboutViewModel)pages[6], _app, _license, upgrade);
+            (DisplaysViewModel)pages[4], (SettingsViewModel)pages[5], (AboutViewModel)pages[6], _app, _license, upgrade, price);
         Assert.NotEqual(before, Handlers(_app, _license));
 
         main.Dispose();

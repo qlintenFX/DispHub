@@ -217,6 +217,12 @@
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>앱별 프로필, 일정, 그림자 강화, HDR 등. 한 번만 구매하면 됩니다.</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{1}까지 {0}, 이후 {2}.</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>할인가 {0} (정가 {1}).</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>모든 디스플레이</value>
   </data>

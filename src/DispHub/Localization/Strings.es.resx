@@ -184,6 +184,12 @@ Se agregará como un perfil nuevo y se activará para que puedas verlo.</value>
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>Perfiles por aplicación, programaciones y ajustes por pantalla. Pago único.</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{0} hasta el {1}, después {2}.</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>{0} en oferta, normalmente {1}.</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>Todas las pantallas</value>
   </data>

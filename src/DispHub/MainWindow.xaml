@@ -156,15 +156,22 @@
           <StackPanel>
             <TextBlock FontWeight="SemiBold" Text="{Binding UpgradeTitle}" />
             <TextBlock
-              Margin="0,4,0,10"
+              Margin="0,4,0,0"
               Style="{StaticResource Hint}"
               Text="{Binding UpgradeText}"
               TextWrapping="Wrap" />
+            <TextBlock
+              Margin="0,4,0,0"
+              Style="{StaticResource Hint}"
+              Text="{Binding Price.SaleText}"
+              TextWrapping="Wrap"
+              Visibility="{Binding Price.HasSale, Converter={StaticResource BoolToVisibility}}" />
             <ui:Button
+              Margin="0,10,0,0"
               HorizontalAlignment="Stretch"
               Appearance="Primary"
               Command="{Binding UpgradeCommand}"
-              Content="{l:Tr Common_GetPro}" />
+              Content="{Binding Price.ButtonText}" />
           </StackPanel>
         </Border>
 

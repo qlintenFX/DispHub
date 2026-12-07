@@ -217,6 +217,12 @@
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>アプリごとのプロファイル、スケジュール、シャドウ ブースト、HDR など。買い切りです。</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{1}まで{0}、その後は{2}。</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>セール価格{0}（通常{1}）。</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>すべてのディスプレイ</value>
   </data>

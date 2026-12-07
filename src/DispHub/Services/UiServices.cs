@@ -35,18 +35,20 @@ public interface IUpgradeService
     Task<bool> TipAsync(string offerToken);
 }
 
-public sealed class UpgradeService(ILicenseService license, Func<MainWindow> mainWindow) : IUpgradeService
+public sealed class UpgradeService(ILicenseService license, ProPrice price, Func<MainWindow> mainWindow) : IUpgradeService
 {
     public async void ShowUpgrade(string feature)
     {
         if (!license.CanPurchase)
             return;
 
+        ShowMainWindow();
+        await PriceAsync();
         var box = new Wpf.Ui.Controls.MessageBox
         {
             Title = "DispHub Pro",
-            Content = Body(Loc.Format("Upgrade_Body", feature, FeatureGate.FreeProfileLimit)),
-            PrimaryButtonText = Loc.Get("Common_GetPro"),
+            Content = Body(WithSale(Loc.Format("Upgrade_Body", feature, FeatureGate.FreeProfileLimit))),
+            PrimaryButtonText = price.ButtonText,
             CloseButtonText = Loc.Get("Upgrade_NotNow"),
             Owner = ShowMainWindow(),
         };
@@ -63,17 +65,25 @@ public sealed class UpgradeService(ILicenseService license, Func<MainWindow> mai
         string body = appSwitches + scheduleSwitches > 0
             ? Loc.Format("Trial_EndedUsage", appSwitches, scheduleSwitches)
             : Loc.Get("Trial_EndedGeneric");
+        ShowMainWindow();
+        await PriceAsync();
         var box = new Wpf.Ui.Controls.MessageBox
         {
             Title = Loc.Get("Trial_EndedTitle"),
-            Content = Body(body + Environment.NewLine + Environment.NewLine + Loc.Format("Trial_EndedFree", FeatureGate.FreeProfileLimit)),
-            PrimaryButtonText = Loc.Get("Common_GetPro"),
+            Content = Body(WithSale(body + Environment.NewLine + Environment.NewLine + Loc.Format("Trial_EndedFree", FeatureGate.FreeProfileLimit))),
+            PrimaryButtonText = price.ButtonText,
             CloseButtonText = Loc.Get("Trial_ContinueFree"),
             Owner = ShowMainWindow(),
         };
         if (await box.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary)
             await PurchaseAsync();
     }
+
+    /// <summary>Gives the Store a moment to say the price; a slow answer leaves the button at Get Pro.</summary>
+    private async Task PriceAsync() => await Task.WhenAny(price.RefreshAsync(), Task.Delay(TimeSpan.FromSeconds(1.5)));
+
+    private string WithSale(string body) =>
+        price.HasSale ? body + Environment.NewLine + Environment.NewLine + price.SaleText : body;
 
     public async Task PurchaseAsync()
     {

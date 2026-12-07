@@ -217,6 +217,12 @@ Yeni bir profil olarak eklenecek ve görebilmeniz için açılacak.</value>
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>Uygulamaya özel profiller, zamanlamalar, gölge güçlendirme, HDR ve daha fazlası. Tek seferlik satın alma.</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{1} tarihine kadar {0}, sonra {2}.</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>İndirimde {0}, normalde {1}.</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>Tüm ekranlar</value>
   </data>
