@@ -47,8 +47,7 @@ public partial class QuickPanel : Wpf.Ui.Controls.FluentWindow
             HideAnimated();
             return;
         }
-        _viewModel.IsOpen = true;
-        _viewModel.Refresh();
+        _viewModel.Shown();
         Opacity = 0;
         Show();
         UpdateLayout();

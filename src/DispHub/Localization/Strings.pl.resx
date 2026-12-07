@@ -973,6 +973,9 @@ Wspiera też rozwój DispHub.</value>
   <data name="Quick_Warmth" xml:space="preserve">
     <value>Ciepło</value>
   </data>
+  <data name="Quick_Screen" xml:space="preserve">
+    <value>Ekran</value>
+  </data>
   <data name="Displays_Showing" xml:space="preserve">
     <value>Pokazuje: {0}</value>
   </data>

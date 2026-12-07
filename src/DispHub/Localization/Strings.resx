@@ -973,6 +973,9 @@ It also supports development of DispHub.</value>
   <data name="Quick_Warmth" xml:space="preserve">
     <value>Warmth</value>
   </data>
+  <data name="Quick_Screen" xml:space="preserve">
+    <value>Screen</value>
+  </data>
   <data name="Displays_Showing" xml:space="preserve">
     <value>Showing {0}</value>
   </data>

@@ -28,7 +28,7 @@
     <Grid.RenderTransform>
       <TranslateTransform x:Name="Slide" />
     </Grid.RenderTransform>
-    <StackPanel>
+    <StackPanel Grid.IsSharedSizeScope="True">
       <!-- Header -->
       <Grid Margin="0,0,0,12">
         <StackPanel Orientation="Horizontal">
@@ -111,6 +111,54 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
+      <!-- The screens' own brightness (a laptop's backlight, a monitor over DDC/CI): no profile needed. -->
+      <ItemsControl
+        Margin="0,0,0,4"
+        ItemsSource="{Binding Screens}"
+        Visibility="{Binding HasScreens, Converter={StaticResource BoolToVisibility}}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type vm:QuickScreen}">
+            <Grid Margin="0,4,0,6">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Icon" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="58" />
+              </Grid.ColumnDefinitions>
+              <ui:SymbolIcon
+                Margin="0,0,8,0"
+                VerticalAlignment="Center"
+                FontSize="18"
+                Symbol="Desktop24"
+                ToolTip="{l:Tr Displays_MonitorBrightness}" />
+              <TextBlock
+                Grid.Column="1"
+                MaxWidth="110"
+                Margin="0,0,8,0"
+                VerticalAlignment="Center"
+                Text="{Binding Name}"
+                TextTrimming="CharacterEllipsis"
+                ToolTip="{Binding Name}" />
+              <Slider
+                Grid.Column="2"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="{l:Tr Displays_MonitorBrightness}"
+                IsMoveToPointEnabled="True"
+                IsSnapToTickEnabled="True"
+                Maximum="100"
+                Minimum="0"
+                TickFrequency="1"
+                Value="{Binding Level}" />
+              <TextBlock
+                Grid.Column="3"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Text="{Binding Level, StringFormat={}{0}%}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
       <!-- Quick adjust -->
       <TextBlock
         Margin="2,8,0,6"
@@ -127,8 +175,8 @@
           </Style>
         </Grid.Style>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="Icon" />
+          <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="58" />
         </Grid.ColumnDefinitions>
