@@ -179,7 +179,7 @@
       Description="{Binding Price.Pitch}"
       Header="DispHub Pro"
       Icon="Star24"
-      Visibility="{Binding ShowPro, Converter={StaticResource BoolToVisibility}}">
+      Visibility="{Binding ShowProCard, Converter={StaticResource BoolToVisibility}}">
       <ui:Button
         Appearance="Primary"
         Command="{Binding UpgradeCommand}"

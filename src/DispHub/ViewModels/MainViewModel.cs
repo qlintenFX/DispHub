@@ -107,6 +107,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool ShowUpgradeCard { get; set; }
 
+    partial void OnShowUpgradeCardChanged(bool value) => Home.ProInNavigation = value;
+
     /// <summary>The main features, at the top of the navigation.</summary>
     public IReadOnlyList<PageViewModel> Pages { get; }
 

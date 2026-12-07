@@ -94,7 +94,16 @@ public sealed partial class HomeViewModel : PageViewModel
     public ObservableCollection<HomeFeature> Features { get; } = [];
 
     /// <summary>Pro can be bought here and isn't yet.</summary>
-    [ObservableProperty] public partial bool ShowPro { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowProCard))]
+    public partial bool ShowPro { get; set; }
+
+    /// <summary>The navigation shows its own Pro card, so Home doesn't repeat it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowProCard))]
+    public partial bool ProInNavigation { get; set; }
+
+    public bool ShowProCard => ShowPro && !ProInNavigation;
 
     /// <summary>A Microsoft Store build, which can be rated in the Store.</summary>
     public bool CanRate => _license.CanPurchase;
