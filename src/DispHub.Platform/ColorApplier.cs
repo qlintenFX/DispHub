@@ -78,7 +78,6 @@ public interface IColorApplier : IDisposable
 public sealed class ColorApplier : IColorApplier
 {
     private static readonly TimeSpan WatchdogInterval = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan BackoffDuration = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// Extra checks soon after a change: games and some graphics software reset the ramp just after they start or
@@ -104,7 +103,6 @@ public sealed class ColorApplier : IColorApplier
     private static readonly TimeSpan FastWindow = TimeSpan.FromSeconds(1.5);
 
     private static readonly TimeSpan FastInterval = TimeSpan.FromMilliseconds(15);
-    private const int MaxResetsPerMinute = 3;
 
     private readonly IDisplayBackend _backend;
     private readonly string _journalPath;
@@ -133,7 +131,7 @@ public sealed class ColorApplier : IColorApplier
     private readonly GammaRamp _readBack = new();
     private readonly Dictionary<string, int> _appliedVibrance = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, MonitorColorState> _states = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Queue<DateTimeOffset> _externalResets = new();
+    private readonly ExternalResets _resets = new();
     private readonly List<DateTimeOffset> _quickChecks = [];
     private readonly HashSet<string> _vibranceFailures = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _watched = new(StringComparer.OrdinalIgnoreCase);
@@ -142,7 +140,6 @@ public sealed class ColorApplier : IColorApplier
     private DateTimeOffset _fastUntil;
     private DateTimeOffset _lastRampCheck;
     private DateTimeOffset _lastVibranceProbe;
-    private DateTimeOffset _backoffUntil;
     private RampLimits _limits = RampLimits.Default;
 
     private volatile IReadOnlyList<MonitorStatus> _status = [];
@@ -308,8 +305,7 @@ public sealed class ColorApplier : IColorApplier
     /// <summary>A new profile or setting: fight resets again even if another program won earlier, and check soon.</summary>
     private void OnNewTarget()
     {
-        _backoffUntil = default;
-        _externalResets.Clear();
+        _resets.Clear();
         ScheduleQuickChecks();
     }
 
@@ -657,7 +653,7 @@ public sealed class ColorApplier : IColorApplier
         if (_dimmedByOther)
             return;
 
-        if (now < _backoffUntil || _watched.Count == 0)
+        if (_resets.IsPaused(now) || _watched.Count == 0)
             return;
 
         // While idle the loop wakes often to notice input; the ramps themselves are read less often.
@@ -695,15 +691,9 @@ public sealed class ColorApplier : IColorApplier
             return;
         }
 
-        while (_externalResets.Count > 0 && now - _externalResets.Peek() > TimeSpan.FromMinutes(1))
-            _externalResets.Dequeue();
-        _externalResets.Enqueue(now);
-
-        if (_externalResets.Count > MaxResetsPerMinute)
+        if (_resets.Count(now))
         {
-            _backoffUntil = now + BackoffDuration;
-            _externalResets.Clear();
-            _logger.LogWarning("Another program keeps changing the display colours; pausing re-apply for {Minutes} minutes", BackoffDuration.TotalMinutes);
+            _logger.LogWarning("Another program keeps changing the display colours; pausing re-apply for {Minutes} minutes", ExternalResets.Pause.TotalMinutes);
             ExternalResetDetected?.Invoke(this, EventArgs.Empty);
             return;
         }
