@@ -147,7 +147,9 @@ public sealed class RampBuilderTests
     [Theory]
     [InlineData(null, false)]
     [InlineData(128, false)]
+    [InlineData(255, false)]
     [InlineData(256, true)]
+    [InlineData(1024, true)]
     public void ForGammaRange_PicksExtendedOnlyAt256(int? value, bool extended) =>
         Assert.Equal(extended, ReferenceEquals(RampLimits.Extended, RampLimits.ForGammaRange(value)));
 
