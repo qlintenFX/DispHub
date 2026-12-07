@@ -6,8 +6,9 @@ using System.Collections.Frozen;
 namespace DispHub.Core.Rules;
 
 /// <summary>
-/// Parts of Windows that come to the front on the way to an app: the taskbar and desktop, Start, search, the touch
-/// keyboard, the lock screen and the frame around Store apps. Nobody means one of them as "the app I was using".
+/// Parts of Windows that come to the front on the way to an app: the taskbar and desktop, Start, search, Settings, the
+/// touch keyboard, the lock screen and the frame around Store apps. Nobody means one of them as "the app I was using",
+/// or makes a rule for it.
 /// </summary>
 public static class ShellPrograms
 {
@@ -22,6 +23,7 @@ public static class ShellPrograms
         "TextInputHost.exe",
         "LockApp.exe",
         "ShellHost.exe",
+        "SystemSettings.exe",
         "ApplicationFrameHost.exe",
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 

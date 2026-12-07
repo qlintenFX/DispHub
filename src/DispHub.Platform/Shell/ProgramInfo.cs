@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using DispHub.Core.Rules;
 using Microsoft.Win32;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -19,12 +20,6 @@ public sealed record RunningProgram(string Path, string Name, string WindowTitle
 /// <summary>Names, icons and the list of running programs, for picking an app to make a rule for.</summary>
 public static class ProgramInfo
 {
-    private static readonly HashSet<string> Hidden = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "explorer.exe", "ApplicationFrameHost.exe", "TextInputHost.exe", "SystemSettings.exe", "ShellExperienceHost.exe",
-        "StartMenuExperienceHost.exe", "SearchHost.exe", "LockApp.exe",
-    };
-
     /// <summary>The program's own name ("Google Chrome"), falling back to its file name.</summary>
     public static string DisplayName(string path)
     {
@@ -155,7 +150,7 @@ public static class ProgramInfo
             handle.Free();
         }
         return [.. found
-            .Where(p => !Hidden.Contains(System.IO.Path.GetFileName(p.Path)) && !string.Equals(p.Path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
+            .Where(p => !ShellPrograms.Contains(p.Path) && !string.Equals(p.Path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
             .GroupBy(p => p.Path, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.First())
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
