@@ -1162,6 +1162,9 @@ It also supports development of DispHub.</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>Create display profiles for every moment: brighter and more vivid for games, warmer for the evening, or your display's original colours. Switch with a click or a keyboard shortcut, or let DispHub switch for you.</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>Every Pro feature is yours to try for {0} days. After that, the free version keeps working.</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>Find DispHub on the taskbar</value>
   </data>
@@ -1181,7 +1184,7 @@ It also supports development of DispHub.</value>
     <value>Use keyboard shortcuts</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>Switch profiles from any app, including full-screen games. A small message shows which profile you switched to. You can change shortcuts in Settings.</value>
+    <value>Switch profiles from any app, including full-screen games. A small message shows which profile you switched to. Change them on the Profiles page and in Settings.</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>Turn everything off at once</value>

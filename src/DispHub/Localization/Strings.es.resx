@@ -1147,6 +1147,9 @@ Además apoyas el desarrollo de DispHub.</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>Crea perfiles de pantalla para cada momento: más brillantes y vívidos para los juegos, más cálidos por la noche o los colores originales de tu pantalla. Cambia con un clic o un método abreviado de teclado, o deja que DispHub cambie por ti.</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>Puedes probar todas las funciones Pro durante {0} días. Después, la versión gratuita sigue funcionando.</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>Encuentra DispHub en la barra de tareas</value>
   </data>
@@ -1166,7 +1169,7 @@ Además apoyas el desarrollo de DispHub.</value>
     <value>Usa métodos abreviados de teclado</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>Cambia de perfil desde cualquier aplicación, incluidos los juegos a pantalla completa. Un pequeño mensaje muestra a qué perfil has cambiado. Puedes cambiar los métodos abreviados en Configuración.</value>
+    <value>Cambia de perfil desde cualquier aplicación, incluidos los juegos a pantalla completa. Un pequeño mensaje muestra a qué perfil has cambiado. Puedes cambiarlos en Perfiles y en Configuración.</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>Apaga todo de una vez</value>

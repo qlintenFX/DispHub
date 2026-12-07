@@ -1162,6 +1162,9 @@ DispHub 개발을 지원하는 일이기도 합니다.</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>모든 순간을 위한 디스플레이 프로필을 만드세요. 게임에는 더 밝고 선명하게, 저녁에는 더 따뜻하게, 또는 디스플레이의 원래 색으로. 클릭이나 키보드 단축키로 전환하거나 DispHub가 대신 전환하게 할 수 있습니다.</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>모든 Pro 기능을 {0}일 동안 사용해 볼 수 있습니다. 그 후에도 무료 버전은 계속 작동합니다.</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>작업 표시줄에서 DispHub 찾기</value>
   </data>
@@ -1181,7 +1184,7 @@ DispHub 개발을 지원하는 일이기도 합니다.</value>
     <value>키보드 단축키 사용</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>전체 화면 게임을 포함해 어떤 앱에서든 프로필을 전환하세요. 작은 메시지로 어떤 프로필로 전환했는지 보여 줍니다. 단축키는 설정에서 바꿀 수 있습니다.</value>
+    <value>전체 화면 게임을 포함해 어떤 앱에서든 프로필을 전환하세요. 작은 메시지로 어떤 프로필로 전환했는지 보여 줍니다. 단축키는 프로필과 설정에서 바꿀 수 있습니다.</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>한 번에 모두 끄기</value>

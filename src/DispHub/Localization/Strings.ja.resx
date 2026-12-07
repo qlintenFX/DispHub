@@ -1162,6 +1162,9 @@ DispHub の開発の支援にもなります。</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>あらゆる場面のためのディスプレイ プロファイルを作りましょう。ゲーム用に明るく鮮やかに、夜は暖かく、またはディスプレイ本来の色に。クリックやキーボード ショートカットで切り替えたり、DispHub に自動で切り替えさせたりできます。</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>Pro のすべての機能を {0} 日間お試しいただけます。その後も無料版はそのまま使えます。</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>タスク バーで DispHub を見つける</value>
   </data>
@@ -1181,7 +1184,7 @@ DispHub の開発の支援にもなります。</value>
     <value>キーボード ショートカットを使う</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>全画面のゲームを含め、どのアプリからでもプロファイルを切り替えられます。どのプロファイルに切り替えたかが小さなメッセージで表示されます。ショートカットは設定で変更できます。</value>
+    <value>全画面のゲームを含め、どのアプリからでもプロファイルを切り替えられます。どのプロファイルに切り替えたかが小さなメッセージで表示されます。ショートカットはプロファイルと設定で変更できます。</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>すべてを一度にオフにする</value>

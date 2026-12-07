@@ -1147,6 +1147,9 @@ Außerdem unterstützt du damit die Entwicklung von DispHub.</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>Erstelle Bildschirmprofile für jeden Moment: heller und lebendiger für Spiele, wärmer am Abend oder die Originalfarben deines Bildschirms. Wechsle mit einem Klick oder einer Tastenkombination, oder lass DispHub für dich wechseln.</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>Alle Pro-Funktionen kannst du {0} Tage lang ausprobieren. Danach läuft die kostenlose Version weiter.</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>DispHub auf der Taskleiste finden</value>
   </data>
@@ -1166,7 +1169,7 @@ Außerdem unterstützt du damit die Entwicklung von DispHub.</value>
     <value>Tastenkombinationen verwenden</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>Wechsle Profile aus jeder App, auch in Vollbildspielen. Eine kleine Nachricht zeigt an, zu welchem Profil du gewechselt hast. Du kannst die Tastenkombinationen in den Einstellungen ändern.</value>
+    <value>Wechsle Profile aus jeder App, auch in Vollbildspielen. Eine kleine Nachricht zeigt an, zu welchem Profil du gewechselt hast. Ändern kannst du sie bei den Profilen und in den Einstellungen.</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>Alles auf einmal ausschalten</value>

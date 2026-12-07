@@ -1147,6 +1147,9 @@ Je steunt er ook de ontwikkeling van DispHub mee.</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>Maak beeldschermprofielen voor elk moment: helderder en levendiger voor games, warmer voor de avond, of de oorspronkelijke kleuren van je beeldscherm. Wissel met een klik of een sneltoets, of laat DispHub voor je wisselen.</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>Je kunt alle Pro-functies {0} dagen uitproberen. Daarna blijft de gratis versie werken.</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>Zoek DispHub op de taakbalk</value>
   </data>
@@ -1166,7 +1169,7 @@ Je steunt er ook de ontwikkeling van DispHub mee.</value>
     <value>Sneltoetsen gebruiken</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>Wissel profielen vanuit elke app, ook in games op volledig scherm. Een klein bericht laat zien naar welk profiel je bent gewisseld. Je kunt sneltoetsen wijzigen in Instellingen.</value>
+    <value>Wissel profielen vanuit elke app, ook in games op volledig scherm. Een klein bericht laat zien naar welk profiel je bent gewisseld. Je wijzigt ze bij Profielen en in Instellingen.</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>Alles in één keer uitzetten</value>

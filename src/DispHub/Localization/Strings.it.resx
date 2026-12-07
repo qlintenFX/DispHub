@@ -1147,6 +1147,9 @@ Inoltre sostieni lo sviluppo di DispHub.</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>Crea profili dello schermo per ogni momento: più luminoso e vivido per i giochi, più caldo la sera, oppure i colori originali del tuo schermo. Cambia con un clic o una scelta rapida da tastiera, oppure lascia che sia DispHub a cambiare per te.</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>Puoi provare tutte le funzioni Pro per {0} giorni. Dopo, la versione gratuita continua a funzionare.</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>Trova DispHub nella barra delle applicazioni</value>
   </data>
@@ -1166,7 +1169,7 @@ Inoltre sostieni lo sviluppo di DispHub.</value>
     <value>Usa le scelte rapide da tastiera</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>Cambia profilo da qualsiasi app, anche nei giochi a schermo intero. Un piccolo messaggio mostra il profilo a cui sei passato. Puoi cambiare le scelte rapide nelle Impostazioni.</value>
+    <value>Cambia profilo da qualsiasi app, anche nei giochi a schermo intero. Un piccolo messaggio mostra il profilo a cui sei passato. Puoi cambiarle in Profili e nelle Impostazioni.</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>Spegni tutto in una volta</value>

@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using DispHub.Controls;
 using DispHub.Core.Color;
 using DispHub.Core.Hotkeys;
+using DispHub.Core.Licensing;
 using DispHub.Core.Model;
 using DispHub.Localization;
 using DispHub.Platform.Shell;
@@ -37,6 +38,8 @@ public sealed partial class OnboardingViewModel : ObservableObject
         _autostart = autostart;
         _firstRun = !app.Config.Ui.OnboardingDone;
         TrayLeftClick = app.Config.Ui.TrayLeftClick;
+        int trialDays = app.TrialEnds is { } end && app.InTrial ? FeatureGate.TrialDaysLeft(end, DateTimeOffset.UtcNow) : 0;
+        TrialText = trialDays > 1 ? Loc.Format("Onboarding_Trial", trialDays) : "";
         List<Profile> withHotkeys = [.. app.Config.Profiles.Where(p => p.Hotkey is not null)];
         foreach (Profile profile in withHotkeys.Take(4))
             Hotkeys.Add(new HotkeyLine(profile.Name, profile.Hotkey!));
@@ -55,6 +58,11 @@ public sealed partial class OnboardingViewModel : ObservableObject
         _loading = false;
         _ = LoadAutostartAsync();
     }
+
+    /// <summary>During the Pro trial: how long every Pro feature can be tried, and that free stays. Empty otherwise.</summary>
+    public string TrialText { get; }
+
+    public bool HasTrial => TrialText.Length > 0;
 
     /// <summary>The walkthrough is done (finished or closed); true when the tour was asked for.</summary>
     public event EventHandler<bool>? Finished;

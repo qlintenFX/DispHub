@@ -238,6 +238,20 @@
           <StackPanel Visibility="{Binding IsWelcome, Converter={StaticResource BoolToVisibility}}">
             <TextBlock Style="{StaticResource StepTitle}" Text="{l:Tr Onboarding_WelcomeTitle}" />
             <TextBlock Style="{StaticResource StepText}" Text="{l:Tr Onboarding_WelcomeText}" />
+            <Border
+              Margin="0,18,0,0"
+              Padding="14,10"
+              Style="{StaticResource ClickRow}"
+              Visibility="{Binding HasTrial, Converter={StaticResource BoolToVisibility}}">
+              <DockPanel>
+                <ui:SymbolIcon
+                  Margin="0,1,10,0"
+                  VerticalAlignment="Top"
+                  FontSize="18"
+                  Symbol="Star24" />
+                <TextBlock Text="{Binding TrialText}" TextWrapping="Wrap" />
+              </DockPanel>
+            </Border>
           </StackPanel>
 
           <!-- 2. Where DispHub lives, and what a left or right click does -->
