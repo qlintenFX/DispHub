@@ -63,6 +63,21 @@ public sealed class ProTrialTests : IDisposable
     }
 
     [Fact]
+    public void BeforeTheStoreAnswers_NothingIsSaid_InCaseThisIsABuyer()
+    {
+        _license.Unknown();
+        ProTrial trial = Trial(firstRun: _time.GetUtcNow() - TimeSpan.FromDays(30));
+
+        trial.NotifyWhenEnded(Notify, () => { });
+        Assert.Empty(_notices);
+
+        _license.Answer();
+        // The controller hears of the licence through the dispatcher.
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background, TestContext.Current.CancellationToken);
+        Assert.Single(_notices);
+    }
+
+    [Fact]
     public void WithoutTheIcon_ItTriesAgainNextTime()
     {
         ProTrial trial = Trial(firstRun: _time.GetUtcNow() - TimeSpan.FromDays(30));

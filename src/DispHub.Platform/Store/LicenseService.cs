@@ -25,7 +25,13 @@ public interface ILicenseService
     /// <summary>True when Pro can be bought here (the Microsoft Store build). Other builds are already Pro.</summary>
     bool CanPurchase { get; }
 
-    /// <summary>Raised on a background thread when <see cref="IsPro"/> may have changed.</summary>
+    /// <summary>
+    /// The licence has been read. Until then <see cref="IsPro"/> is only a guess (the Store can be busy right after
+    /// sign-in), so nothing should tell a possible buyer that Pro has stopped.
+    /// </summary>
+    bool IsKnown { get; }
+
+    /// <summary>Raised on a background thread when <see cref="IsPro"/> or <see cref="IsKnown"/> may have changed.</summary>
     event EventHandler? Changed;
 
     Task InitializeAsync();
@@ -48,6 +54,7 @@ public sealed class UnlockedLicenseService : ILicenseService
 {
     public bool IsPro => true;
     public bool CanPurchase => false;
+    public bool IsKnown => true;
 
     public event EventHandler? Changed
     {
@@ -71,8 +78,18 @@ public sealed class FakeLicenseService(bool startAsPro) : ILicenseService
 {
     public bool IsPro { get; private set; } = startAsPro;
     public bool CanPurchase => true;
+    public bool IsKnown { get; private set; } = true;
 
     public event EventHandler? Changed;
+
+    /// <summary>Starts as if the Store hadn't answered yet; <see cref="Answer"/> ends that.</summary>
+    public void Unknown() => IsKnown = false;
+
+    public void Answer()
+    {
+        IsKnown = true;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 
     public Task InitializeAsync() => Task.CompletedTask;
 
@@ -107,31 +124,56 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
 
     private StoreContext? _context;
     private volatile bool _isPro;
+    private volatile bool _isKnown;
+    /// <summary>The Store said this session's purchase went through; its licence can take a moment to show it.</summary>
+    private volatile bool _bought;
     private int _retrying;
 
     public bool IsPro => _isPro;
     public bool CanPurchase => true;
+    public bool IsKnown => _isKnown;
 
     public event EventHandler? Changed;
 
     public async Task InitializeAsync()
     {
+        if (!await RefreshAsync())
+            StartRetryRefresh();
+    }
+
+    /// <summary>The context for licence checks, made on first use: the Store may not answer at sign-in.</summary>
+    private StoreContext? Context()
+    {
+        if (Volatile.Read(ref _context) is { } existing)
+            return existing;
         try
         {
-            _context = StoreContext.GetDefault();
-            _context.OfflineLicensesChanged += async (_, _) =>
+            StoreContext context = StoreContext.GetDefault();
+            if (Interlocked.CompareExchange(ref _context, context, null) is not null)
+                return _context;
+            context.OfflineLicensesChanged += async (_, _) =>
             {
                 if (!await RefreshAsync())
                     StartRetryRefresh();
             };
+            return context;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Store licence check failed");
-            return;
+            logger.LogWarning(ex, "The Microsoft Store isn't reachable");
+            return null;
         }
-        if (!await RefreshAsync())
-            StartRetryRefresh();
+    }
+
+    /// <summary>
+    /// A context of its own for one Store dialog, owned by <paramref name="windowHandle"/>. The main window gets a new
+    /// handle each time it opens, and nothing documents whether a context can take a second owner window.
+    /// </summary>
+    private static StoreContext DialogContext(nint windowHandle)
+    {
+        StoreContext context = StoreContext.GetDefault();
+        WinRT.Interop.InitializeWithWindow.Initialize(context, windowHandle);
+        return context;
     }
 
     private void StartRetryRefresh()
@@ -162,12 +204,10 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
 
     public async Task<PurchaseResult> PurchaseProAsync(nint windowHandle)
     {
-        if (_context is null)
-            return PurchaseResult.Failed;
         try
         {
-            WinRT.Interop.InitializeWithWindow.Initialize(_context, windowHandle);
-            StoreProductQueryResult products = await _context.GetAssociatedStoreProductsAsync(["Durable"]);
+            StoreContext context = DialogContext(windowHandle);
+            StoreProductQueryResult products = await context.GetAssociatedStoreProductsAsync(["Durable"]);
             StoreProduct? pro = products.Products.Values.FirstOrDefault(p => p.InAppOfferToken == ProOfferToken);
             if (pro is null)
             {
@@ -176,7 +216,16 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
             }
 
             StorePurchaseResult result = await pro.RequestPurchaseAsync();
-            await RefreshAsync();
+            if (result.Status is StorePurchaseStatus.Succeeded or StorePurchaseStatus.AlreadyPurchased)
+            {
+                // Pro from now on, even if the licence doesn't show it yet or can't be read right now.
+                _bought = true;
+                if (!await RefreshAsync())
+                {
+                    Publish(isPro: true);
+                    StartRetryRefresh();
+                }
+            }
             return result.Status switch
             {
                 StorePurchaseStatus.Succeeded => PurchaseResult.Purchased,
@@ -194,12 +243,9 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
 
     public async Task<bool> RequestReviewAsync(nint windowHandle)
     {
-        if (_context is null)
-            return false;
         try
         {
-            WinRT.Interop.InitializeWithWindow.Initialize(_context, windowHandle);
-            StoreRateAndReviewResult result = await _context.RequestRateAndReviewAppAsync();
+            StoreRateAndReviewResult result = await DialogContext(windowHandle).RequestRateAndReviewAppAsync();
             return result.Status == StoreRateAndReviewStatus.Succeeded;
         }
         catch (Exception ex)
@@ -211,11 +257,11 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
 
     public async Task<IReadOnlyList<TipOption>> GetTipsAsync()
     {
-        if (_context is null)
+        if (Context() is not { } context)
             return [];
         try
         {
-            return [.. (await TipProductsAsync())
+            return [.. (await TipProductsAsync(context))
                 .OrderBy(p => TipOfferTokens.IndexOf(p.InAppOfferToken))
                 .Select(p => new TipOption(p.InAppOfferToken, p.Price.FormattedPrice))];
         }
@@ -228,12 +274,10 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
 
     public async Task<PurchaseResult> TipAsync(string offerToken, nint windowHandle)
     {
-        if (_context is null)
-            return PurchaseResult.Failed;
         try
         {
-            WinRT.Interop.InitializeWithWindow.Initialize(_context, windowHandle);
-            StoreProduct? tip = (await TipProductsAsync()).FirstOrDefault(p => p.InAppOfferToken == offerToken);
+            StoreContext context = DialogContext(windowHandle);
+            StoreProduct? tip = (await TipProductsAsync(context)).FirstOrDefault(p => p.InAppOfferToken == offerToken);
             if (tip is null)
             {
                 logger.LogError("Tip {Tip} not found in the Store", offerToken);
@@ -245,7 +289,7 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
             {
                 // A tip is used up straight away, so it can be left again. AlreadyPurchased is an earlier tip that
                 // wasn't (DispHub closed in between): this settles it.
-                await _context.ReportConsumableFulfillmentAsync(tip.StoreId, 1, Guid.NewGuid());
+                await context.ReportConsumableFulfillmentAsync(tip.StoreId, 1, Guid.NewGuid());
                 return PurchaseResult.Purchased;
             }
             return result.Status == StorePurchaseStatus.NotPurchased ? PurchaseResult.Cancelled : PurchaseResult.Failed;
@@ -257,10 +301,10 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
         }
     }
 
-    private async Task<IEnumerable<StoreProduct>> TipProductsAsync()
+    private async Task<IEnumerable<StoreProduct>> TipProductsAsync(StoreContext context)
     {
         // The Store calls developer-managed consumables "UnmanagedConsumable"; "Consumable" means Store-managed.
-        StoreProductQueryResult products = await _context!.GetAssociatedStoreProductsAsync(["UnmanagedConsumable", "Consumable"]);
+        StoreProductQueryResult products = await context.GetAssociatedStoreProductsAsync(["UnmanagedConsumable", "Consumable"]);
         if (products.ExtendedError is { } error)
             logger.LogWarning("Store add-on list: {Error}", error.Message);
         return products.Products.Values.Where(p => TipOfferTokens.Contains(p.InAppOfferToken));
@@ -269,19 +313,14 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
     /// <summary>Reads the licences again; false when the Store couldn't say (Pro stays as it was).</summary>
     private async Task<bool> RefreshAsync()
     {
-        if (_context is null)
+        if (Context() is not { } context)
             return false;
         try
         {
-            StoreAppLicense license = await _context.GetAppLicenseAsync();
+            StoreAppLicense license = await context.GetAppLicenseAsync();
             if (!license.IsActive)
                 return false; // every Store install of a free app has an active licence: the check didn't work
-            bool isPro = license.AddOnLicenses.Values.Any(l => l.IsActive && l.InAppOfferToken == ProOfferToken);
-            if (isPro != _isPro)
-            {
-                _isPro = isPro;
-                Changed?.Invoke(this, EventArgs.Empty);
-            }
+            Publish(_bought || license.AddOnLicenses.Values.Any(l => l.IsActive && l.InAppOfferToken == ProOfferToken));
             return true;
         }
         catch (Exception ex)
@@ -289,5 +328,14 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
             logger.LogWarning(ex, "Store licence check failed");
             return false;
         }
+    }
+
+    private void Publish(bool isPro)
+    {
+        if (isPro == _isPro && _isKnown)
+            return;
+        _isPro = isPro;
+        _isKnown = true;
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 }

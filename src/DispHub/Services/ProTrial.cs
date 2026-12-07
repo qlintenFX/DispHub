@@ -67,9 +67,9 @@ public sealed class ProTrial(AppController app, ILicenseService license, AppStat
         Check();
     }
 
-    /// <summary>The trial is over, Pro wasn't bought and the offer hasn't been shown yet.</summary>
+    /// <summary>The trial is over, Pro wasn't bought (the Store has said so) and the offer hasn't been shown yet.</summary>
     private bool JustEnded =>
-        license.CanPurchase && !license.IsPro && state.Data.TrialEndShownUtc is null &&
+        license.CanPurchase && license.IsKnown && !license.IsPro && state.Data.TrialEndShownUtc is null &&
         app.TrialEnds is { } end && time.GetUtcNow() >= end;
 
     /// <summary>Called whenever the main window is activated.</summary>
