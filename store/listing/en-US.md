@@ -30,7 +30,8 @@ the change without stealing focus from your game.
 PROFILES THAT FIT HOW YOU USE YOUR PC
 • Brightness, contrast, gamma and colour temperature for every connected display
 • Your screen's own brightness, on laptops and most monitors, without reaching for its buttons
-• Vibrance (colour saturation) on NVIDIA, Intel and AMD graphics, including the built-in screen of most laptops
+• Vibrance (colour saturation, like NVIDIA's Digital Vibrance) on NVIDIA, Intel and AMD graphics, including the built-in
+  screen of most laptops
 • Stream-friendly: OBS, Discord and screenshots capture your normal colours (a capture card shows your profile)
 • Global hotkeys for each profile, plus on or off, next and previous
 • Quick switching from the notification area
@@ -42,7 +43,8 @@ TEMPLATES AND SHARING
 AUTOMATION (DISPHUB PRO, FREE FOR THE FIRST WEEK)
 • Per-app profiles: your game or app gets its look while it's in front, and your desktop goes back to normal when
   you switch away (one app is included free)
-• Schedules like Windows' Night light: from sunset to sunrise or set hours, with a smooth fade
+• Schedules like Windows' Night light, for less blue light in the evening: from sunset to sunrise or set hours, with a
+  smooth fade
 • Shadow boost: see into dark corners without washing out the rest of the picture
 • Different settings for each display
 • Profiles that set your monitor's brightness, refresh rate and HDR
@@ -78,10 +80,16 @@ Leave empty for the first release.
 9. Different settings per display (Pro)
 10. Original colours restored on pause, exit or after a crash
 11. Light and dark theme, starts with Windows
+12. Your screen's own brightness, on laptops and most monitors
+13. Refresh rate and HDR in each profile (Pro)
+14. A lower refresh rate on battery for laptop screens (Pro)
+15. Stream-friendly: OBS, Discord and screenshots capture your normal colours
 
 ## Search terms [7 terms, 30 characters each, 21 words in all]
 
-vibrance, gamma, screen brightness, night light, color temperature, display profiles, monitor settings
+Words in the product name (vibrance, display profiles) are matched already, so the terms add what people type besides.
+
+digital vibrance, saturation, blue light filter, screen brightness dimmer, night light, color temperature, gamma contrast refresh rate
 
 ## Screenshots
 

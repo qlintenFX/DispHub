@@ -56,10 +56,14 @@ here (pictures, art, name, copyright) is the same as the English listing.
 9. 每台显示器使用不同设置(Pro)
 10. 暂停、退出或崩溃后恢复原始颜色
 11. 浅色和深色主题,随 Windows 启动
+12. 在笔记本和大多数显示器上调节屏幕本身的亮度
+13. 每个配置文件的刷新率和 HDR(Pro)
+14. 笔记本屏幕使用电池时降低刷新率(Pro)
+15. 适合直播:OBS、Discord 和截图记录的是你的正常颜色
 
 ## Search terms
 
-鲜艳度, 伽马, 屏幕亮度, 夜间模式, 色温, 显示器设置, vibrance
+数字振动控制, 饱和度, 防蓝光, 屏幕亮度, 夜间模式, 色温, 伽马 HDR
 
 ## Screenshot captions
 

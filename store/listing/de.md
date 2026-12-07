@@ -56,10 +56,14 @@ Hinweise: Gamma-basierte Anpassungen sind nicht verfügbar, solange HDR in Windo
 9. Eigene Einstellungen pro Bildschirm (Pro)
 10. Ursprüngliche Farben werden bei Pause, Beenden oder nach einem Absturz wiederhergestellt
 11. Helles und dunkles Design, Start mit Windows
+12. Die eigene Helligkeit des Bildschirms, bei Laptops und den meisten Monitoren
+13. Bildwiederholrate und HDR in jedem Profil (Pro)
+14. Niedrigere Bildwiederholrate im Akkubetrieb für Laptop-Bildschirme (Pro)
+15. Streamfreundlich: OBS, Discord und Screenshots erfassen deine normalen Farben
 
 ## Search terms
 
-Bildschirmhelligkeit, Farbtemperatur, Nachtmodus, Bildschirmprofile, Monitor Einstellungen, Gamma, Vibrance
+digital vibrance, Farbsättigung, Blaulichtfilter, Bildschirmhelligkeit, Nachtmodus, Farbtemperatur, Gamma Kontrast HDR
 
 ## Screenshot captions
 
