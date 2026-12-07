@@ -198,7 +198,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <ui:TextBox AutomationProperties.Name="{l:Tr Presets_ImportTitle}" PlaceholderText="disphub://preset?name=…" Text="{Binding ImportText, UpdateSourceTrigger=PropertyChanged}">
+          <ui:TextBox AutomationProperties.Name="{l:Tr Presets_ImportTitle}" PlaceholderText="https://getdisphub.com/p/?name=…" Text="{Binding ImportText, UpdateSourceTrigger=PropertyChanged}">
             <ui:TextBox.InputBindings>
               <KeyBinding Key="Enter" Command="{Binding ImportCommand}" />
             </ui:TextBox.InputBindings>
