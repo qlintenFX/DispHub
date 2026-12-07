@@ -811,6 +811,21 @@ It also supports development of DispHub.</value>
   <data name="Trial_EndedFree" xml:space="preserve">
     <value>The free version keeps your first {0} profiles and one app rule. The rest are kept for when you upgrade.</value>
   </data>
+  <data name="Trial_Paused" xml:space="preserve">
+    <value>Paused until you get Pro: {0}.</value>
+  </data>
+  <data name="Trial_PausedSchedule" xml:space="preserve">
+    <value>your schedule</value>
+  </data>
+  <data name="List_Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="List_And" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
+  <data name="List_More" xml:space="preserve">
+    <value>{0} and {1} more</value>
+  </data>
   <data name="Trial_ContinueFree" xml:space="preserve">
     <value>Continue free</value>
   </data>

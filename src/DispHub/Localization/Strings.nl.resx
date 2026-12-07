@@ -796,6 +796,21 @@ Je steunt er ook de ontwikkeling van DispHub mee.</value>
   <data name="Trial_EndedFree" xml:space="preserve">
     <value>De gratis versie bewaart je eerste {0} profielen en één apparegel. De rest wordt bewaard voor als je overstapt.</value>
   </data>
+  <data name="Trial_Paused" xml:space="preserve">
+    <value>Gepauzeerd tot je Pro neemt: {0}.</value>
+  </data>
+  <data name="Trial_PausedSchedule" xml:space="preserve">
+    <value>je planning</value>
+  </data>
+  <data name="List_Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="List_And" xml:space="preserve">
+    <value>{0} en {1}</value>
+  </data>
+  <data name="List_More" xml:space="preserve">
+    <value>{0} en nog {1}</value>
+  </data>
   <data name="Trial_ContinueFree" xml:space="preserve">
     <value>Gratis doorgaan</value>
   </data>

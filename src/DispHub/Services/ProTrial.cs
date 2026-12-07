@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using DispHub.Core.Licensing;
+using DispHub.Core.Model;
 using DispHub.Core.Rules;
 using DispHub.Localization;
+using DispHub.Platform.Shell;
 using DispHub.Platform.Store;
 
 namespace DispHub.Services;
@@ -79,6 +81,30 @@ public sealed class ProTrial(AppController app, ILicenseService license, AppStat
             return;
         state.Data.TrialEndShownUtc = time.GetUtcNow();
         state.Save();
-        await upgrade.ShowTrialEndedAsync(state.Data.TrialAppSwitches, state.Data.TrialScheduleSwitches);
+        IReadOnlyList<string> paused = Paused(app.Config, rule => rule.Path is { } path ? ProgramInfo.DisplayName(path) : System.IO.Path.GetFileNameWithoutExtension(rule.Executable));
+        await upgrade.ShowTrialEndedAsync(state.Data.TrialAppSwitches, state.Data.TrialScheduleSwitches, paused);
+    }
+
+    /// <summary>
+    /// What the end of the trial pauses for this user, the most noticeable first: the schedule, then app rules past
+    /// the free one, then profiles past the free ones.
+    /// </summary>
+    public static IReadOnlyList<string> Paused(AppConfig config, Func<AppRule, string> appName)
+    {
+        List<string> names = [];
+        if (config.Schedule.Enabled && config.Schedule.Slots.Count > 0)
+            names.Add(Loc.Get("Trial_PausedSchedule"));
+        names.AddRange(config.AppRules.Skip(FeatureGate.FreeAppRuleLimit).Where(r => r.Enabled).Select(appName));
+        names.AddRange(config.Profiles.Skip(FeatureGate.FreeProfileLimit).Select(p => p.Name));
+        return names;
+    }
+
+    /// <summary>"A, B and C"; past <paramref name="most"/> names, "A, B, C and 2 more".</summary>
+    public static string List(IReadOnlyList<string> names, int most = 3)
+    {
+        string separator = Loc.Get("List_Separator");
+        if (names.Count > most)
+            return Loc.Format("List_More", string.Join(separator, names.Take(most)), names.Count - most);
+        return names.Count < 2 ? string.Concat(names) : Loc.Format("List_And", string.Join(separator, names.Take(names.Count - 1)), names[^1]);
     }
 }

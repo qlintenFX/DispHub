@@ -3,6 +3,8 @@
 
 using DispHub.Core.Config;
 using DispHub.Core.Licensing;
+using DispHub.Core.Model;
+using DispHub.Localization;
 using DispHub.Platform.Store;
 using DispHub.Services;
 using DispHub.Tests.Core;
@@ -87,6 +89,59 @@ public sealed class ProTrialTests : IDisposable
 
         Assert.Single(_notices);
     }
+
+    [Fact]
+    public void Paused_NamesTheScheduleThenAppsAndProfilesPastTheFreeOnes()
+    {
+        var config = new AppConfig
+        {
+            Schedule = new ScheduleConfig { Enabled = true, Slots = [new ScheduleSlot()] },
+            AppRules =
+            [
+                new AppRule { Executable = "free.exe" },
+                new AppRule { Executable = "discord.exe" },
+                new AppRule { Executable = "off.exe", Enabled = false },
+            ],
+            Profiles = [Named("Day"), Named("Night"), Named("Game"), Named("Movie"), Named("Reading")],
+        };
+
+        IReadOnlyList<string> paused = ProTrial.Paused(config, rule => Path.GetFileNameWithoutExtension(rule.Executable));
+
+        Assert.Equal([Loc.Get("Trial_PausedSchedule"), "discord", "Movie", "Reading"], paused);
+    }
+
+    [Fact]
+    public void Paused_NothingWithinTheFreeVersion()
+    {
+        var config = new AppConfig
+        {
+            Schedule = new ScheduleConfig { Enabled = false, Slots = [new ScheduleSlot()] },
+            AppRules = [new AppRule { Executable = "free.exe" }],
+            Profiles = [new Profile { Name = "Day" }],
+        };
+
+        Assert.Empty(ProTrial.Paused(config, rule => rule.Executable));
+    }
+
+    [Theory]
+    [InlineData(new[] { "A" }, "A")]
+    [InlineData(new[] { "A", "B" }, "A|B")]
+    [InlineData(new[] { "A", "B", "C" }, "A, B|C")]
+    public void List_JoinsUpToThreeNames(string[] names, string expected)
+    {
+        string[] parts = expected.Split('|');
+        string want = parts.Length == 1 ? parts[0] : Loc.Format("List_And", parts[0].Replace(", ", Loc.Get("List_Separator"), StringComparison.Ordinal), parts[1]);
+
+        Assert.Equal(want, ProTrial.List(names));
+    }
+
+    [Fact]
+    public void List_CountsTheRestPastThree() =>
+        Assert.Equal(
+            Loc.Format("List_More", string.Join(Loc.Get("List_Separator"), "A", "B", "C"), 2),
+            ProTrial.List(["A", "B", "C", "D", "E"]));
+
+    private static Profile Named(string name) => new() { Name = name };
 
     private ProTrial Trial(DateTimeOffset firstRun)
     {
