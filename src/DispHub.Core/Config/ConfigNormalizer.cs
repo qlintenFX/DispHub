@@ -20,7 +20,10 @@ public static class ConfigNormalizer
         var fixes = new List<string>();
 
         config.Profiles ??= [];
-        config.Monitors ??= new(StringComparer.OrdinalIgnoreCase);
+        // Without nulls (from a damaged file) and matched in any case, as display keys come from Windows.
+        config.Monitors = new Dictionary<string, MonitorConfig>(
+            (config.Monitors ?? []).Where(m => m.Value is not null),
+            StringComparer.OrdinalIgnoreCase);
         config.AppRules ??= [];
         config.Schedule ??= new();
         config.Schedule.Slots ??= [];
