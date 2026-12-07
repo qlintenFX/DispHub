@@ -3,6 +3,20 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com) and
 versions follow [Semantic Versioning](https://semver.org).
 
+## [1.0.10] - 2026-12-07
+
+### Added
+
+- The quick panel sets each screen's own brightness: a laptop's backlight, or a monitor that allows it.
+- Home switches profile from the card at the top.
+- Searching in the Apps picker also finds installed apps that aren't running, so a game can get its rule before
+  it starts.
+
+### Fixed
+
+- The box for adding a shared profile shows a web link as its example.
+- The quick panel's opacity setting, part of Pro, offers Pro instead of doing nothing.
+
 ## [1.0.9] - 2026-12-07
 
 ### Added
@@ -135,6 +149,7 @@ First release of DispHub on the Microsoft Store: free, with a week of Pro to try
   Mica or acrylic backgrounds, text size and a compact menu.
 - English, German, Spanish, French, Italian, Dutch and Brazilian Portuguese.
 
+[1.0.10]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.10
 [1.0.9]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.9
 [1.0.8]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.8
 [1.0.7]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.7
