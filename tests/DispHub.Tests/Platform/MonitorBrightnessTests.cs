@@ -87,6 +87,44 @@ public sealed class MonitorBrightnessTests : IDisposable
     }
 
     [Fact]
+    public void Dispose_AfterARestoreThatTimedOut_StopsAtOnce()
+    {
+        Start();
+        using var hold = new ManualResetEventSlim(false);
+        _hardware.Hold = hold;
+        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 30 });
+        WaitFor(() => _hardware.Holding);
+
+        // The monitor is slow to answer as DispHub exits: the restore times out and Dispose comes straight after.
+        Assert.False(_brightness.RestoreAll(TimeSpan.FromMilliseconds(50)));
+        _ = Task.Delay(100, TestContext.Current.CancellationToken).ContinueWith(_ => hold.Set(), TaskScheduler.Default);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        _brightness.Dispose();
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), $"took {clock.Elapsed}");
+        Assert.Equal(60, ExternalLevel);
+    }
+
+    [Fact]
+    public void RestoreAll_IsFinal()
+    {
+        Start();
+        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 30 });
+        WaitFor(() => ExternalLevel == 30);
+        Assert.True(_brightness.RestoreAll(Wait));
+        int writes = _hardware.Writes;
+
+        // A display change or a late profile during the exit.
+        _brightness.Refresh([External, Laptop]);
+        _brightness.Apply(new Dictionary<string, int?> { [External.Key] = 40 });
+        _brightness.SetLevel(Laptop.Key, 10);
+
+        Assert.False(SpinWait.SpinUntil(() => _hardware.Writes != writes, TimeSpan.FromMilliseconds(300)));
+        Assert.Equal(60, ExternalLevel);
+        Assert.Equal(80, _hardware.Levels[Laptop.DeviceName]);
+    }
+
+    [Fact]
     public void Start_PutsBackALevelThatACrashLeftChanged()
     {
         _hardware.Levels[External.DeviceName] = 30;
@@ -196,8 +234,22 @@ public sealed class MonitorBrightnessTests : IDisposable
 
         public bool ReportsChanges(MonitorInfo monitor) => Reports ?? monitor.IsInternal;
 
+        /// <summary>Set to make writes wait, like a slow DDC/CI monitor.</summary>
+        public ManualResetEventSlim? Hold { get; set; }
+
+        public volatile bool Holding;
+        private int _writes;
+
+        public int Writes => Volatile.Read(ref _writes);
+
         public bool WriteLevel(MonitorInfo monitor, int percent)
         {
+            Interlocked.Increment(ref _writes);
+            if (Hold is { } hold)
+            {
+                Holding = true;
+                hold.Wait();
+            }
             if (!Levels.ContainsKey(monitor.DeviceName))
                 return false;
             Levels[monitor.DeviceName] = percent;

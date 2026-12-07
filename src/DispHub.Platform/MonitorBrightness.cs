@@ -39,7 +39,7 @@ public interface IMonitorBrightness : IDisposable
     /// </summary>
     void Reread();
 
-    /// <summary>Puts back every level a profile changed. Blocks up to <paramref name="timeout"/>.</summary>
+    /// <summary>Puts back every level a profile changed, for the exit: later requests are ignored. Blocks up to <paramref name="timeout"/>.</summary>
     bool RestoreAll(TimeSpan timeout);
 }
 
@@ -60,6 +60,8 @@ public sealed class MonitorBrightness : IMonitorBrightness
     private bool _stopping;
 
     // Worker thread only.
+    /// <summary>The exit restore ran: nothing is changed again, not even by a display change during the exit.</summary>
+    private bool _restored;
     private readonly Dictionary<string, MonitorInfo> _devices = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _levels = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _originals = new(StringComparer.OrdinalIgnoreCase);
@@ -189,10 +191,13 @@ public sealed class MonitorBrightness : IMonitorBrightness
                 if (restore is not null)
                 {
                     restore.TrySetResult(RestoreOriginals());
-                    continue;
+                    _restored = true;
                 }
+                // Dispose's signal may have arrived with the restore's: stop now rather than wait for another.
                 if (stopping)
                     return;
+                if (_restored)
+                    continue;
 
                 bool changed = false;
                 if (monitors is not null)

@@ -63,7 +63,10 @@ public interface IColorApplier : IDisposable
     /// <summary>Re-applies everything even if unchanged; call after resume or unlock.</summary>
     void Reapply();
 
-    /// <summary>Restores every monitor DispHub touched and deletes the crash journal. Blocks up to <paramref name="timeout"/>.</summary>
+    /// <summary>
+    /// Restores every monitor DispHub touched and deletes the crash journal, for the exit: later requests are ignored.
+    /// Blocks up to <paramref name="timeout"/>.
+    /// </summary>
     bool RestoreAll(TimeSpan timeout);
 }
 
@@ -122,6 +125,8 @@ public sealed class ColorApplier : IColorApplier
     private bool _stopping;
 
     // Colour thread only.
+    /// <summary>The exit restore ran: nothing goes on screen again, not even a display change during the exit.</summary>
+    private bool _restored;
     private RestoreJournalData _journal = new();
     private List<MonitorInfo> _monitors = [];
     private readonly Dictionary<string, GammaRamp> _appliedRamps = new(StringComparer.OrdinalIgnoreCase);
@@ -268,11 +273,14 @@ public sealed class ColorApplier : IColorApplier
                 if (restore is not null)
                 {
                     restore.TrySetResult(RestoreOriginals());
-                    continue;
+                    _restored = true;
                 }
 
+                // Dispose's signal may have arrived with the restore's: stop now rather than wait for another.
                 if (stopping)
                     return;
+                if (_restored)
+                    continue;
 
                 if (refresh)
                     RefreshMonitors();
@@ -325,6 +333,8 @@ public sealed class ColorApplier : IColorApplier
 
     internal TimeSpan UntilNextCheck()
     {
+        if (_restored)
+            return Timeout.InfiniteTimeSpan;
         DateTimeOffset now = _time.GetUtcNow();
         if (now < _fastUntil)
             return FastInterval;

@@ -65,6 +65,27 @@ public sealed class ColorApplierTests : IDisposable
     }
 
     [Fact]
+    public void RestoreAll_IsFinal_ADisplayChangeDuringTheExitPutsNothingBack()
+    {
+        _backend.Ramps["\\\\.\\DISPLAY1"] = Calibrated();
+        _applier.Start();
+        Apply(Warm);
+        WaitFor(() => _backend.SetCalls == 1);
+        Assert.True(_applier.RestoreAll(Wait));
+        int calls = _backend.SetCalls;
+
+        _applier.RefreshDisplays();
+        _applier.Reapply();
+        Apply(new ColorSettings(TemperatureK: 3000));
+        Assert.True(_applier.RestoreAll(Wait)); // barrier: everything before it was handled
+
+        Assert.Equal(calls, _backend.SetCalls);
+        Assert.True(Calibrated().ApproximatelyEquals(_backend.Ramps["\\\\.\\DISPLAY1"], 0));
+        Assert.False(File.Exists(JournalPath));
+        Assert.Equal(Timeout.InfiniteTimeSpan, _applier.UntilNextCheck());
+    }
+
+    [Fact]
     public void Start_WithJournalFromCrashedSession_RestoresThoseOriginals()
     {
         var journal = new RestoreJournalData();
