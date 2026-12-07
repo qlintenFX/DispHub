@@ -31,6 +31,9 @@ public sealed partial class HomeViewModel : PageViewModel
 {
     public const string ChangelogUrl = AboutViewModel.RepositoryUrl + "/blob/main/CHANGELOG.md";
 
+    /// <summary>How many profiles the card at the top offers to switch to: the first ones, in the Profiles page's order.</summary>
+    internal const int MostProfiles = 4;
+
     private readonly AppController _app;
     private readonly ILicenseService _license;
     private readonly IUpgradeService _upgrade;
@@ -72,6 +75,11 @@ public sealed partial class HomeViewModel : PageViewModel
     [ObservableProperty] public partial string NowReason { get; set; } = "";
 
     [ObservableProperty] public partial bool IsOn { get; set; }
+
+    /// <summary>Profiles to switch to from the card at the top, while it isn't asking to turn something on.</summary>
+    public ObservableCollection<HomeProfile> Profiles { get; } = [];
+
+    [ObservableProperty] public partial bool ShowProfiles { get; set; }
 
     /// <summary>DispHub is on but its profiles are off: the card offers to turn them back on.</summary>
     [ObservableProperty] public partial bool ProfilesOff { get; set; }
@@ -129,6 +137,9 @@ public sealed partial class HomeViewModel : PageViewModel
     private void Open(HomeFeature feature) => NavigateRequested?.Invoke(this, feature.Page);
 
     [RelayCommand]
+    private void Activate(HomeProfile profile) => _app.ActivateProfile(profile.Id, ChangeSource.Editor);
+
+    [RelayCommand]
     private void OpenSchedule() => NavigateRequested?.Invoke(this, typeof(ScheduleViewModel));
 
     [RelayCommand]
@@ -162,6 +173,8 @@ public sealed partial class HomeViewModel : PageViewModel
         NowPicture = ColorPreview.Large(active?.Color ?? ColorSettings.Neutral);
         NowName = active?.Name ?? Loc.Get(config.IsOff ? "Home_Off" : "Home_Original");
         NowReason = Reason(config, active, current);
+        ShowProfiles = IsOn && !ProfilesOff;
+        RefreshProfiles(config, features, active);
 
         bool hasSchedule = config.Schedule.Enabled && config.Schedule.Slots.Count > 0;
         ShowToday = features.Schedules && hasSchedule;
@@ -185,6 +198,20 @@ public sealed partial class HomeViewModel : PageViewModel
             Loc.Format(displays == 1 ? "Home_OneDisplay" : "Home_Displays", displays), true));
         Features.Add(new HomeFeature(typeof(SettingsViewModel), SymbolRegular.Settings24, Loc.Get("Nav_Settings"),
             Loc.Get("Home_SettingsStatus"), true));
+    }
+
+    private void RefreshProfiles(AppConfig config, FeatureGate features, Profile? active)
+    {
+        List<Profile> shown = [.. config.Profiles.Take(Math.Min(MostProfiles, features.MaxProfiles))];
+        if (!shown.Select(p => (p.Id, p.Name)).SequenceEqual(Profiles.Select(p => (p.Id, p.Name))))
+        {
+            Profiles.Clear();
+            foreach (Profile profile in shown)
+                Profiles.Add(new HomeProfile(profile.Id, profile.Name));
+        }
+        // Kept, not rebuilt, when only the pick changes: the button just used keeps the keyboard focus.
+        foreach (HomeProfile profile in Profiles)
+            profile.IsActive = profile.Id == active?.Id;
     }
 
     private double MinutesSinceMidnight() => _time.GetLocalNow().DateTime.TimeOfDay.TotalMinutes;
@@ -234,4 +261,16 @@ public sealed record HomeFeature(Type Page, SymbolRegular Icon, string Title, st
 {
     // What screen readers say for the card: its two lines, not the record's fields.
     public override string ToString() => $"{Title}, {Status}";
+}
+
+/// <summary>A profile to switch to from Home's card at the top.</summary>
+public sealed partial class HomeProfile(Guid id, string name) : ObservableObject
+{
+    public Guid Id { get; } = id;
+    public string Name { get; } = name;
+
+    [ObservableProperty] public partial bool IsActive { get; set; }
+
+    // What screen readers say for the button.
+    public override string ToString() => Name;
 }
