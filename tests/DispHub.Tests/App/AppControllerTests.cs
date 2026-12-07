@@ -271,6 +271,22 @@ public sealed class AppControllerTests : IDisposable
     }
 
     [Fact]
+    public void LastAppInFront_SkipsTheTaskbarClickedToOpenDispHub()
+    {
+        _foreground.Switch(@"C:\Windows\explorer.exe");
+        _app.OnForegroundChanged();
+        Assert.Null(_app.LastAppInFront);
+
+        _foreground.Switch(@"C:\Games\cs2.exe");
+        _app.OnForegroundChanged();
+        _foreground.Switch(@"C:\Windows\explorer.exe");
+        _app.OnForegroundChanged();
+
+        Assert.Equal(@"C:\Windows\explorer.exe", _app.ForegroundExecutable);
+        Assert.Equal(@"C:\Games\cs2.exe", _app.LastAppInFront);
+    }
+
+    [Fact]
     public void AfterShutdown_AWindowSwitch_PutsNothingOnScreen()
     {
         _app.Config.AppRules.Add(new AppRule { Executable = "cs2.exe", ProfileId = Gaming.Id });
