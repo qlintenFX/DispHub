@@ -1165,6 +1165,9 @@ Ayrıca DispHub'ın geliştirilmesini destekler.</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>Her an için ekran profilleri oluşturun: oyunlar için daha parlak ve canlı, akşam için daha sıcak ya da ekranınızın orijinal renkleri. Bir tıklama veya klavye kısayoluyla geçiş yapın ya da DispHub'ın sizin yerinize geçiş yapmasına izin verin.</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>Tüm Pro özelliklerini {0} gün boyunca deneyebilirsiniz. Sonrasında ücretsiz sürüm çalışmaya devam eder.</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>DispHub'ı görev çubuğunda bulun</value>
   </data>
@@ -1184,7 +1187,7 @@ Ayrıca DispHub'ın geliştirilmesini destekler.</value>
     <value>Klavye kısayollarını kullanın</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>Tam ekran oyunlar dahil her uygulamadan profil değiştirin. Küçük bir mesaj hangi profile geçtiğinizi gösterir. Kısayolları Ayarlar'dan değiştirebilirsiniz.</value>
+    <value>Tam ekran oyunlar dahil her uygulamadan profil değiştirin. Küçük bir mesaj hangi profile geçtiğinizi gösterir. Kısayolları Profiller'den ve Ayarlar'dan değiştirebilirsiniz.</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>Her şeyi tek seferde kapatın</value>

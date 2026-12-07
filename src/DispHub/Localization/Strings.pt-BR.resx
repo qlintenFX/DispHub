@@ -1150,6 +1150,9 @@ Você também apoia o desenvolvimento do DispHub.</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>Crie perfis de tela para cada momento: mais brilhante e vívido para jogos, mais quente à noite ou as cores originais da sua tela. Troque com um clique ou um atalho de teclado, ou deixe o DispHub trocar por você.</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>Você pode experimentar todos os recursos Pro por {0} dias. Depois, a versão gratuita continua funcionando.</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>Encontre o DispHub na barra de tarefas</value>
   </data>
@@ -1169,7 +1172,7 @@ Você também apoia o desenvolvimento do DispHub.</value>
     <value>Use atalhos de teclado</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>Troque de perfil em qualquer app, inclusive em jogos em tela cheia. Uma pequena mensagem mostra para qual perfil você trocou. Você pode mudar os atalhos nas Configurações.</value>
+    <value>Troque de perfil em qualquer app, inclusive em jogos em tela cheia. Uma pequena mensagem mostra para qual perfil você trocou. Você pode mudar os atalhos em Perfis e nas Configurações.</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>Desligue tudo de uma vez</value>

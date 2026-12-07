@@ -1165,6 +1165,9 @@ Wspiera też rozwój DispHub.</value>
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>Twórz profile ekranu na każdą okazję: jaśniejsze i żywsze do gier, cieplejsze na wieczór albo oryginalne kolory ekranu. Przełączaj je kliknięciem lub skrótem klawiszowym albo pozwól DispHub robić to za Ciebie.</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>Wszystkie funkcje Pro możesz wypróbować przez {0} dni. Potem wersja bezpłatna nadal działa.</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>Znajdź DispHub na pasku zadań</value>
   </data>
@@ -1184,7 +1187,7 @@ Wspiera też rozwój DispHub.</value>
     <value>Używaj skrótów klawiszowych</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>Przełączaj profile w każdej aplikacji, także w grach na pełnym ekranie. Mały komunikat pokazuje, na który profil przełączono. Skróty możesz zmienić w Ustawieniach.</value>
+    <value>Przełączaj profile w każdej aplikacji, także w grach na pełnym ekranie. Mały komunikat pokazuje, na który profil przełączono. Skróty możesz zmienić w Profilach i w Ustawieniach.</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>Wyłącz wszystko naraz</value>

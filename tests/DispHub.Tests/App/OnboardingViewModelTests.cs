@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using DispHub.Core.Config;
+using DispHub.Localization;
 using DispHub.Platform.Shell;
 using DispHub.Platform.Store;
 using DispHub.Services;
@@ -31,6 +32,22 @@ public sealed class OnboardingViewModelTests : IDisposable
         _app.Dispose();
         _dir.Dispose();
     }
+
+    [Fact]
+    public void Welcome_SaysHowLongProCanBeTried()
+    {
+        using var dir = new TempDirectory();
+        using var app = new AppController(new ConfigStore(dir.Path), new AppControllerTests.FakeColors(), new FakeLicenseService(startAsPro: false), new AppControllerTests.FakeForeground(), NullLogger<AppController>.Instance);
+        app.SetTrial(DateTimeOffset.UtcNow.AddDays(7));
+
+        var walkthrough = new OnboardingViewModel(app, new FakeAutostart());
+
+        Assert.True(walkthrough.HasTrial);
+        Assert.Equal(Loc.Format("Onboarding_Trial", 7), walkthrough.TrialText);
+    }
+
+    [Fact]
+    public void Welcome_SaysNothingOfATrialToProOwners() => Assert.False(_walkthrough.HasTrial);
 
     [Fact]
     public void TheLastStep_OffersTheTour()

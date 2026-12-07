@@ -1165,6 +1165,9 @@ Pro 为一次性购买,解锁:
   <data name="Onboarding_WelcomeText" xml:space="preserve">
     <value>为每个时刻创建显示配置文件:玩游戏时更亮更鲜艳,傍晚更温暖,或者恢复显示器的原始颜色。点击或按快捷键即可切换,也可以让 DispHub 自动切换。</value>
   </data>
+  <data name="Onboarding_Trial" xml:space="preserve">
+    <value>你可以免费试用所有 Pro 功能 {0} 天。之后，免费版仍可继续使用。</value>
+  </data>
   <data name="Onboarding_TrayTitle" xml:space="preserve">
     <value>在任务栏上找到 DispHub</value>
   </data>
@@ -1184,7 +1187,7 @@ Pro 为一次性购买,解锁:
     <value>使用键盘快捷键</value>
   </data>
   <data name="Onboarding_HotkeysText" xml:space="preserve">
-    <value>在任何应用中切换配置文件,包括全屏游戏。一条小消息会显示切换到了哪个配置文件。你可以在设置中更改快捷键。</value>
+    <value>在任何应用中切换配置文件,包括全屏游戏。一条小消息会显示切换到了哪个配置文件。你可以在配置文件和设置中更改快捷键。</value>
   </data>
   <data name="Onboarding_PowerTitle" xml:space="preserve">
     <value>一键全部关闭</value>
