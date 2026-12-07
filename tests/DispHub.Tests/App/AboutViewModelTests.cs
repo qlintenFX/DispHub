@@ -44,6 +44,19 @@ public sealed class AboutViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Tips_WaitUntilProIsOwned()
+    {
+        var license = new FakeLicenseService(startAsPro: false);
+        var about = new AboutViewModel(_app, license, new FakeUpgrade(license), new ProPrice(license, TimeProvider.System));
+
+        about.OnShown();
+        await Task.Yield();
+
+        Assert.False(about.HasTips);
+        Assert.True(about.CanUpgrade);
+    }
+
+    [Fact]
     public async Task Tips_StayHiddenOutsideTheStore()
     {
         var license = new UnlockedLicenseService();

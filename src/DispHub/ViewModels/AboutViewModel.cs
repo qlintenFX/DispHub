@@ -56,9 +56,10 @@ public sealed partial class AboutViewModel : PageViewModel
     [ObservableProperty]
     public partial bool Thanked { get; set; }
 
+    // Tips are for people who already own Pro: before that, Get Pro is the one thing to buy here.
     public override void OnShown()
     {
-        if (Tips.Count == 0)
+        if (Tips.Count == 0 && _license.IsPro)
             _ = LoadTipsAsync();
     }
 
