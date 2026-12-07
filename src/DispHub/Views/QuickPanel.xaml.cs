@@ -1,6 +1,7 @@
 // Copyright (c) 2026 The DispHub Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows;
 using System.Windows.Input;
@@ -14,7 +15,7 @@ namespace DispHub.Views;
 
 /// <summary>
 /// The quick panel from the notification area, placed next to the taskbar like Windows' own flyouts. It closes when
-/// it loses focus or on Esc.
+/// it loses focus or on Esc. The tray keeps this one window for the whole session, so it only ever hides.
 /// </summary>
 public partial class QuickPanel : Wpf.Ui.Controls.FluentWindow
 {
@@ -71,6 +72,15 @@ public partial class QuickPanel : Wpf.Ui.Controls.FluentWindow
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         Slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(taskbarTop ? -16 : 16, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
         BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)));
+    }
+
+    /// <summary>Alt+F4 hides the panel like Esc: a closed window could never be shown from the tray again.</summary>
+    /// <remarks>WPF ignores the cancel when the app itself shuts down.</remarks>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        e.Cancel = true;
+        HideAnimated();
     }
 
     private void HideAnimated()
