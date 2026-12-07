@@ -173,6 +173,14 @@ public sealed class AppController : IDisposable
     /// <summary>Full path of the program in front, if known.</summary>
     public string? ForegroundExecutable => _foreground.Current;
 
+    /// <summary>
+    /// The last program in front that isn't part of Windows' shell: opening DispHub from the taskbar puts the taskbar
+    /// in front first, but the app the user means is the one before it.
+    /// </summary>
+    public string? LastAppInFront => _lastApp ?? (ForegroundExecutable is { } now && !ShellPrograms.Contains(now) ? now : null);
+
+    private string? _lastApp;
+
     /// <summary>The program in front changed (on the UI thread).</summary>
     public event EventHandler? ForegroundChanged;
 
@@ -531,6 +539,8 @@ public sealed class AppController : IDisposable
 
     internal void OnForegroundChanged()
     {
+        if (ForegroundExecutable is { } program && !ShellPrograms.Contains(program))
+            _lastApp = program;
         LearnRulePath();
         // Only re-evaluate when it can matter, so switching windows costs nothing without app rules.
         if (Config.AppRules.Count > 0 || _manual is not null)

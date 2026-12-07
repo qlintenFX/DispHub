@@ -101,7 +101,7 @@ public sealed partial class AppsViewModel : PageViewModel
             _upgrade.ShowUpgrade(Loc.Get("Upgrade_AppRules"));
             return;
         }
-        if (_app.ForegroundExecutable is { } path)
+        if (_app.LastAppInFront is { } path)
             Add(path);
     }
 
@@ -183,12 +183,18 @@ public sealed partial class AppsViewModel : PageViewModel
 
     private void RefreshForeground()
     {
-        string? path = _app.ForegroundExecutable;
+        // The rule working now follows whatever is in front; the card shows the last real app, which may be behind
+        // the taskbar the user just clicked.
+        string? front = _app.ForegroundExecutable;
+        int active = front is null ? -1 : _app.Config.AppRules.FindIndex(r => r.Enabled && RuleEngine.Matches(r, front));
+        bool activeWorks = _app.Features.CanUseAppRule(active);
+        foreach (AppRuleItem item in Rules)
+            item.IsActiveNow = active >= 0 && activeWorks && item.Is(_app.Config.AppRules[active]);
+
+        string? path = _app.LastAppInFront;
         int index = path is null ? -1 : _app.Config.AppRules.FindIndex(r => r.Enabled && RuleEngine.Matches(r, path));
         AppRule? match = index < 0 ? null : _app.Config.AppRules[index];
         bool works = _app.Features.CanUseAppRule(index);
-        foreach (AppRuleItem item in Rules)
-            item.IsActiveNow = match is not null && works && item.Is(match);
         if (path is null)
         {
             ForegroundIcon = null;
