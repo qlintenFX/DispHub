@@ -3,6 +3,36 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com) and
 versions follow [Semantic Versioning](https://semver.org).
 
+## [1.0.9] - 2026-12-07
+
+### Added
+
+- Get Pro shows Pro's price, and during a sale what it costs, until when and what it costs after.
+- App rules tell Store apps such as Calculator apart. Before, they all counted as one program.
+- The walkthrough says how long Pro can be tried, and during the trial the Schedule and Apps pages say what stops when
+  it ends. When it ends, DispHub names what it paused.
+
+### Changed
+
+- DispHub uses much less memory while it sits in the tray, and its tray windows no longer wake the graphics card.
+- App profiles switch at once after Alt+Tab, and step aside while their app is minimised.
+- A profile kept for Pro still opens, so you can edit it; it goes on screen once you have Pro.
+- The Apps page offers the app you last used, not the taskbar you clicked to open DispHub.
+
+### Fixed
+
+- Original colours are kept when putting them back fails, and are fitted to what Windows accepts.
+- While DispHub is off it leaves the colours alone, so f.lux, calibration tools and graphics drivers keep theirs
+  after sleep, a display change or exit.
+- When a graphics driver quietly ignores a wide colour range, DispHub tries a milder one.
+- The quick panel comes back after Alt+F4.
+- DispHub starts normally when its settings file is damaged.
+- Reordering profiles keeps their shortcuts with them.
+- Buying Pro counts at once, even when the Store is slow to update the licence, and the Displays page unlocks
+  straight away. A failed purchase says so even if the window was closed in the meantime.
+- Brightness works on more laptops whose screen runs through the dedicated graphics card.
+- The button inside a notice, such as Allow full range, shows again.
+
 ## [1.0.8] - 2026-12-01
 
 ### Changed
@@ -105,6 +135,7 @@ First release of DispHub on the Microsoft Store: free, with a week of Pro to try
   Mica or acrylic backgrounds, text size and a compact menu.
 - English, German, Spanish, French, Italian, Dutch and Brazilian Portuguese.
 
+[1.0.9]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.9
 [1.0.8]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.8
 [1.0.7]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.7
 [1.0.6]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.6
