@@ -47,6 +47,12 @@
         <TextBlock TextWrapping="Wrap" Text="{l:Tr About_Note1}" />
         <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Text="{l:Tr About_Note2}" />
         <TextBlock Margin="0,10,0,0" FontStyle="Italic" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{l:Tr About_NoteSignature}" />
+        <ui:HyperlinkButton
+          Margin="-12,8,0,-6"
+          Command="{Binding RateCommand}"
+          Content="{l:Tr Home_Rate}"
+          Icon="{ui:SymbolIcon Star24}"
+          Visibility="{Binding CanRate, Converter={StaticResource BoolToVisibility}}" />
       </StackPanel>
     </Border>
     <!-- Store consumables at the Store's local prices; a one-off thank you that unlocks nothing. -->

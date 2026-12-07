@@ -85,6 +85,12 @@ public sealed partial class AboutViewModel : PageViewModel
     [RelayCommand]
     private Task Upgrade() => _upgrade.PurchaseAsync();
 
+    /// <summary>A Microsoft Store build, which can be rated in the Store.</summary>
+    public bool CanRate => _license.CanPurchase;
+
+    [RelayCommand]
+    private Task Rate() => _upgrade.RateAsync();
+
     [RelayCommand]
     private static void OpenUrl(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
