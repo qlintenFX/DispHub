@@ -13,6 +13,7 @@ using DispHub.Platform.Store;
 using DispHub.Services;
 using DispHub.Tests.Core;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace DispHub.Tests.App;
 
@@ -23,11 +24,13 @@ public sealed class AppControllerTests : IDisposable
     private readonly FakeHotkeys _hotkeys = new();
     private readonly FakeForeground _foreground = new();
     private readonly FakeLicenseService _license = new(startAsPro: false);
+    /// <summary>A fixed noon: no test depends on when, or in which time zone, it runs.</summary>
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 10, 10, 12, 0, 0, TimeSpan.Zero));
     private readonly AppController _app;
 
     public AppControllerTests()
     {
-        _app = new AppController(new ConfigStore(_dir.Path), _colors, _license, _foreground, NullLogger<AppController>.Instance);
+        _app = new AppController(new ConfigStore(_dir.Path), _colors, _license, _foreground, NullLogger<AppController>.Instance, _time);
         _app.Start(_hotkeys);
     }
 
@@ -186,7 +189,7 @@ public sealed class AppControllerTests : IDisposable
     [Fact]
     public void Trial_HasEveryProFeature()
     {
-        _app.SetTrial(DateTimeOffset.UtcNow.AddDays(3));
+        _app.SetTrial(_time.GetUtcNow().AddDays(3));
 
         Assert.True(_app.InTrial);
         Assert.True(_app.Features.HasPro);
@@ -197,14 +200,14 @@ public sealed class AppControllerTests : IDisposable
     [Fact]
     public void TrialEnding_KeepsExtraProfilesButOffScreen()
     {
-        _app.SetTrial(DateTimeOffset.UtcNow.AddDays(3));
+        _app.SetTrial(_time.GetUtcNow().AddDays(3));
         Profile extra = _app.AddProfile(new ColorSettings(Brightness: 12), "Trial look")!;
         _app.SetProfileHotkey(extra.Id, HotkeyGesture.TryParse("Ctrl+Alt+4", out HotkeyGesture gesture) ? gesture : null);
         _app.ActivateProfile(extra.Id, ChangeSource.Editor);
         Assert.Equal(extra.Id, _app.Current!.ProfileId);
         Assert.Equal(5, _hotkeys.Registered.Count);
 
-        _app.SetTrial(DateTimeOffset.UtcNow.AddMinutes(-1));
+        _app.SetTrial(_time.GetUtcNow().AddMinutes(-1));
 
         Assert.False(_app.InTrial);
         Assert.Contains(_app.Config.Profiles, p => p.Id == extra.Id);
@@ -217,11 +220,11 @@ public sealed class AppControllerTests : IDisposable
     [Fact]
     public void MovingAProfilePastTheFreeThree_MovesItsShortcutAndLockToo()
     {
-        _app.SetTrial(DateTimeOffset.UtcNow.AddDays(3));
+        _app.SetTrial(_time.GetUtcNow().AddDays(3));
         Profile extra = _app.AddProfile(new ColorSettings(Brightness: 12), "Trial look")!;
         Assert.True(HotkeyGesture.TryParse("Ctrl+Alt+4", out HotkeyGesture fourth));
         _app.SetProfileHotkey(extra.Id, fourth);
-        _app.SetTrial(DateTimeOffset.UtcNow.AddMinutes(-1));
+        _app.SetTrial(_time.GetUtcNow().AddMinutes(-1));
         Profile third = _app.Config.Profiles[2];
         Assert.True(HotkeyGesture.TryParse("Ctrl+Alt+3", out HotkeyGesture thirdKeys));
         _app.SetProfileHotkey(third.Id, thirdKeys);
@@ -472,7 +475,7 @@ public sealed class AppControllerTests : IDisposable
     {
         using var dir = new TempDirectory();
         var brightness = new FakeBrightness();
-        using var app = new AppController(new ConfigStore(dir.Path), new FakeColors(), _license, _foreground, NullLogger<AppController>.Instance, brightness: brightness);
+        using var app = new AppController(new ConfigStore(dir.Path), new FakeColors(), _license, _foreground, NullLogger<AppController>.Instance, _time, brightness: brightness);
         app.Start(new FakeHotkeys());
         Profile standard = app.Config.Profiles[0];
 
@@ -502,7 +505,7 @@ public sealed class AppControllerTests : IDisposable
     {
         using var dir = new TempDirectory();
         var modes = new FakeModes();
-        using var app = new AppController(new ConfigStore(dir.Path), new FakeColors(), _license, _foreground, NullLogger<AppController>.Instance, modes: modes);
+        using var app = new AppController(new ConfigStore(dir.Path), new FakeColors(), _license, _foreground, NullLogger<AppController>.Instance, _time, modes: modes);
         app.Start(new FakeHotkeys());
         Profile standard = app.Config.Profiles[0];
 
