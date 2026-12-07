@@ -58,7 +58,20 @@ public static class JsonFiles
 
     public static void WriteState(string path, AppStateData data) => Write(path, data, ConfigJsonContext.Default.AppStateData);
 
-    public static RestoreJournalData? ReadJournal(string path) => Read(path, ConfigJsonContext.Default.RestoreJournalData);
+    public static RestoreJournalData? ReadJournal(string path)
+    {
+        if (Read(path, ConfigJsonContext.Default.RestoreJournalData) is not { } journal)
+            return null;
+        // A damaged file can hold nulls: drop those and keep what can still be restored.
+        var monitors = new Dictionary<string, RestoreEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string key, RestoreEntry? entry) in (IEnumerable<KeyValuePair<string, RestoreEntry?>>?)journal.Monitors ?? [])
+        {
+            if (entry is not null)
+                monitors[key] = entry;
+        }
+        journal.Monitors = monitors;
+        return journal;
+    }
 
     public static void WriteJournal(string path, RestoreJournalData data) =>
         Write(path, data, ConfigJsonContext.Default.RestoreJournalData);
