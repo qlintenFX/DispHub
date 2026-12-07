@@ -14,7 +14,7 @@ internal sealed class NoUpgrade : IUpgradeService
 
     public Task PurchaseAsync() => Task.CompletedTask;
 
-    public Task ShowTrialEndedAsync(int appSwitches, int scheduleSwitches) => Task.CompletedTask;
+    public Task ShowTrialEndedAsync(int appSwitches, int scheduleSwitches, IReadOnlyList<string> paused) => Task.CompletedTask;
 
     public Task RateAsync() => Task.CompletedTask;
 

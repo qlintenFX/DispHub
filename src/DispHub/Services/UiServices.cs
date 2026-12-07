@@ -25,8 +25,8 @@ public interface IUpgradeService
 
     Task PurchaseAsync();
 
-    /// <summary>The trial is over: what Pro did this week, and the offer to keep it.</summary>
-    Task ShowTrialEndedAsync(int appSwitches, int scheduleSwitches);
+    /// <summary>The trial is over: what Pro did this week, what is paused now, and the offer to keep it.</summary>
+    Task ShowTrialEndedAsync(int appSwitches, int scheduleSwitches, IReadOnlyList<string> paused);
 
     /// <summary>Shows the Microsoft Store's rating dialog.</summary>
     Task RateAsync();
@@ -56,7 +56,7 @@ public sealed class UpgradeService(ILicenseService license, ProPrice price, Func
             await PurchaseAsync();
     }
 
-    public async Task ShowTrialEndedAsync(int appSwitches, int scheduleSwitches)
+    public async Task ShowTrialEndedAsync(int appSwitches, int scheduleSwitches, IReadOnlyList<string> paused)
     {
         if (!license.CanPurchase || license.IsPro)
             return;
@@ -70,7 +70,9 @@ public sealed class UpgradeService(ILicenseService license, ProPrice price, Func
         var box = new Wpf.Ui.Controls.MessageBox
         {
             Title = Loc.Get("Trial_EndedTitle"),
-            Content = Body(WithSale(body + Environment.NewLine + Environment.NewLine + Loc.Format("Trial_EndedFree", FeatureGate.FreeProfileLimit))),
+            Content = Body(WithSale(body + Environment.NewLine + Environment.NewLine + (paused.Count > 0
+                ? Loc.Format("Trial_Paused", ProTrial.List(paused))
+                : Loc.Format("Trial_EndedFree", FeatureGate.FreeProfileLimit)))),
             PrimaryButtonText = price.ButtonText,
             CloseButtonText = Loc.Get("Trial_ContinueFree"),
             Owner = ShowMainWindow(),

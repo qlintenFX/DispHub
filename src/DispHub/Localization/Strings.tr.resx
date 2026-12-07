@@ -811,6 +811,21 @@ Ayrıca DispHub'ın geliştirilmesini destekler.</value>
   <data name="Trial_EndedFree" xml:space="preserve">
     <value>Ücretsiz sürüm ilk {0} profilinizi ve bir uygulama kuralını korur. Geri kalanı yükselttiğinizde kullanılmak üzere saklanır.</value>
   </data>
+  <data name="Trial_Paused" xml:space="preserve">
+    <value>Pro alana kadar duraklatıldı: {0}.</value>
+  </data>
+  <data name="Trial_PausedSchedule" xml:space="preserve">
+    <value>zamanlamanız</value>
+  </data>
+  <data name="List_Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="List_And" xml:space="preserve">
+    <value>{0} ve {1}</value>
+  </data>
+  <data name="List_More" xml:space="preserve">
+    <value>{0} ve {1} tane daha</value>
+  </data>
   <data name="Trial_ContinueFree" xml:space="preserve">
     <value>Ücretsiz devam et</value>
   </data>

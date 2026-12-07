@@ -796,6 +796,21 @@ Inoltre sostieni lo sviluppo di DispHub.</value>
   <data name="Trial_EndedFree" xml:space="preserve">
     <value>La versione gratuita conserva i tuoi primi {0} profili e una regola per app. Gli altri restano disponibili quando passi a Pro.</value>
   </data>
+  <data name="Trial_Paused" xml:space="preserve">
+    <value>In pausa finché non passi a Pro: {0}.</value>
+  </data>
+  <data name="Trial_PausedSchedule" xml:space="preserve">
+    <value>la tua pianificazione</value>
+  </data>
+  <data name="List_Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="List_And" xml:space="preserve">
+    <value>{0} e {1}</value>
+  </data>
+  <data name="List_More" xml:space="preserve">
+    <value>{0} e altri {1}</value>
+  </data>
   <data name="Trial_ContinueFree" xml:space="preserve">
     <value>Continua gratis</value>
   </data>

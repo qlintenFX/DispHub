@@ -811,6 +811,21 @@ Wspiera też rozwój DispHub.</value>
   <data name="Trial_EndedFree" xml:space="preserve">
     <value>Wersja bezpłatna zachowuje Twoje pierwsze profile (liczba: {0}) i jedną regułę aplikacji. Reszta czeka, aż przejdziesz na Pro.</value>
   </data>
+  <data name="Trial_Paused" xml:space="preserve">
+    <value>Wstrzymane do zakupu Pro: {0}.</value>
+  </data>
+  <data name="Trial_PausedSchedule" xml:space="preserve">
+    <value>twój harmonogram</value>
+  </data>
+  <data name="List_Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="List_And" xml:space="preserve">
+    <value>{0} i {1}</value>
+  </data>
+  <data name="List_More" xml:space="preserve">
+    <value>{0} i jeszcze {1}</value>
+  </data>
   <data name="Trial_ContinueFree" xml:space="preserve">
     <value>Kontynuuj za darmo</value>
   </data>

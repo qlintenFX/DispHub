@@ -811,6 +811,21 @@ DispHub 개발을 지원하는 일이기도 합니다.</value>
   <data name="Trial_EndedFree" xml:space="preserve">
     <value>무료 버전에서는 처음 {0}개의 프로필과 앱 규칙 1개를 계속 사용합니다. 나머지는 업그레이드할 때를 위해 보관됩니다.</value>
   </data>
+  <data name="Trial_Paused" xml:space="preserve">
+    <value>Pro를 구입할 때까지 일시 중지됨: {0}.</value>
+  </data>
+  <data name="Trial_PausedSchedule" xml:space="preserve">
+    <value>일정</value>
+  </data>
+  <data name="List_Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="List_And" xml:space="preserve">
+    <value>{0} 및 {1}</value>
+  </data>
+  <data name="List_More" xml:space="preserve">
+    <value>{0} 외 {1}개</value>
+  </data>
   <data name="Trial_ContinueFree" xml:space="preserve">
     <value>무료로 계속</value>
   </data>
