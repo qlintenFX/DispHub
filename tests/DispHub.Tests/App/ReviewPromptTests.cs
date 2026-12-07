@@ -1,13 +1,38 @@
 // Copyright (c) 2026 The DispHub Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using DispHub.Core.Config;
+using DispHub.Core.Rules;
+using DispHub.Platform.Store;
 using DispHub.Services;
+using DispHub.Tests.Core;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DispHub.Tests.App;
 
 public sealed class ReviewPromptTests
 {
     private static readonly DateTimeOffset FirstRun = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Attach_CountsEverySwitchBetweenProfilesButNotEdits()
+    {
+        using var dir = new TempDirectory();
+        var license = new FakeLicenseService(startAsPro: true);
+        using var app = new AppController(new ConfigStore(dir.Path), new AppControllerTests.FakeColors(), license, new AppControllerTests.FakeForeground(), NullLogger<AppController>.Instance);
+        app.Start(new AppControllerTests.FakeHotkeys());
+        var state = new AppState(TimeProvider.System, new NoFirstRunMarker(), Path.Combine(dir.Path, "state.json"));
+        new ReviewPrompt(app, license, state).Attach();
+        Guid first = app.Config.Profiles[0].Id, second = app.Config.Profiles[1].Id;
+        app.ActivateProfile(first, ChangeSource.Editor);
+        int before = state.Data.ProfileSwitchCount;
+
+        app.ActivateProfile(second, ChangeSource.Editor);
+        app.ActivateProfile(first, ChangeSource.Automation);
+        app.ActivateProfile(first, ChangeSource.Editor);
+
+        Assert.Equal(before + 2, state.Data.ProfileSwitchCount);
+    }
 
     [Fact]
     public void ShouldAsk_NotInTheFirstWeek()

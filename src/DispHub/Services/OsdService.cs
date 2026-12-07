@@ -63,6 +63,10 @@ public sealed class OsdService(AppController app, ThemeService theme)
 /// Asks for a Store rating once, after DispHub has proven useful (a week of use and real profile switching).
 /// Only in the Store build, and only while the main window is open so the dialog isn't a surprise.
 /// </summary>
+/// <remarks>
+/// Every switch from one profile to another counts, whatever made it: a hotkey, the tray, the window, an app rule or
+/// the schedule. Someone who only lets app rules and the schedule work is using DispHub as much as anyone.
+/// </remarks>
 public sealed class ReviewPrompt(AppController app, ILicenseService license, AppState state)
 {
     private static readonly TimeSpan MinimumUse = TimeSpan.FromDays(7);
@@ -73,16 +77,24 @@ public sealed class ReviewPrompt(AppController app, ILicenseService license, App
 
     public void Attach()
     {
-        app.StateChanged += (_, source) =>
+        Guid? last = OnScreen();
+        app.StateChanged += (_, _) =>
         {
-            // Only the first few switches matter for the rating prompt; stop writing the file after that.
-            if (source is ChangeSource.Hotkey or ChangeSource.Tray && state.Data.ProfileSwitchCount < MinimumSwitches)
-            {
-                state.Data.ProfileSwitchCount++;
-                state.Save();
-            }
+            Guid? now = OnScreen();
+            if (now == last)
+                return; // an edit to the same profile
+            Guid? before = last;
+            last = now;
+            // Starting up or turning DispHub back on isn't a switch. Only the first few switches matter: stop
+            // writing the file after that.
+            if (before is null || now is null || state.Data.ProfileSwitchCount >= MinimumSwitches)
+                return;
+            state.Data.ProfileSwitchCount++;
+            state.Save();
         };
     }
+
+    private Guid? OnScreen() => app.Config.IsOff || app.Config.IsPaused ? null : app.Current?.ProfileId;
 
     /// <summary>Called whenever the main window is activated.</summary>
     public async Task OnWindowActivatedAsync(MainWindow window)
