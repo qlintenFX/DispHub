@@ -17,6 +17,8 @@ public sealed class ColorApplierTests : IDisposable
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
     private static readonly ColorSettings Warm = new(TemperatureK: 4000);
+    private const string Display1 = "\\\\.\\DISPLAY1";
+    private const string UnpluggedKey = "\\\\?\\display#unplugged";
 
     private readonly TempDirectory _dir = new();
     private readonly FakeBackend _backend = new();
@@ -83,6 +85,70 @@ public sealed class ColorApplierTests : IDisposable
         Assert.True(Calibrated().ApproximatelyEquals(_backend.Ramps["\\\\.\\DISPLAY1"], 0));
         Assert.False(File.Exists(JournalPath));
         Assert.Equal(Timeout.InfiniteTimeSpan, _applier.UntilNextCheck());
+    }
+
+    [Fact]
+    public void RestoreAll_ThatFails_KeepsTheOriginalForTheNextStart()
+    {
+        _backend.Ramps[Display1] = Calibrated();
+        _applier.Start();
+        Apply(Warm);
+        WaitFor(() => _backend.SetCalls == 1);
+
+        _backend.FailSets = true;
+        Assert.False(_applier.RestoreAll(Wait));
+        _applier.Dispose();
+
+        RestoreJournalData? journal = JsonFiles.ReadJournal(JournalPath);
+        Assert.NotNull(journal);
+        Assert.True(Calibrated().ApproximatelyEquals(GammaRamp.FromBase64(journal.Monitors[FakeBackend.MonitorKey].Ramp)!, 0));
+
+        // The next start, straight to exit: the calibrated colours come back.
+        _backend.FailSets = false;
+        using var next = new ColorApplier(_backend, JournalPath, NullLogger<ColorApplier>.Instance, idleTime: () => TimeSpan.Zero);
+        next.Start();
+        Assert.True(next.RestoreAll(Wait));
+        Assert.True(Calibrated().ApproximatelyEquals(_backend.Ramps[Display1], 0));
+        Assert.False(File.Exists(JournalPath));
+    }
+
+    [Fact]
+    public void RestoreAll_LeavesAnUnpluggedMonitorsColoursForLater()
+    {
+        // The journal knows a monitor that was on DISPLAY1 last time; another monitor has that name now.
+        GammaRamp unplugged = RampBuilder.Build(new ColorSettings(Gamma: 0.9));
+        var journal = new RestoreJournalData();
+        journal.Monitors[UnpluggedKey] = new RestoreEntry { DeviceName = Display1, Ramp = unplugged.ToBase64(), VibranceLevel = 40 };
+        JsonFiles.WriteJournal(JournalPath, journal);
+        _backend.Vibrance = new FakeVibrance { Level = 12 };
+        _applier.Start();
+        Apply(Warm);
+        WaitFor(() => _backend.SetCalls == 1);
+
+        Assert.True(_applier.RestoreAll(Wait));
+
+        Assert.True(GammaRamp.Identity().ApproximatelyEquals(_backend.Ramps[Display1], 0));
+        Assert.Equal(12, _backend.Vibrance.Level);
+        RestoreJournalData? left = JsonFiles.ReadJournal(JournalPath);
+        Assert.NotNull(left);
+        Assert.Equal([UnpluggedKey], left.Monitors.Keys);
+    }
+
+    [Theory]
+    [InlineData("""{"monitors":{"\\\\?\\display#test":null}}""")]
+    [InlineData("""{"monitors":null}""")]
+    public void Start_WithADamagedJournal_StillAppliesAndRestores(string json)
+    {
+        File.WriteAllText(JournalPath, json);
+        _backend.Ramps[Display1] = Calibrated();
+        _applier.Start();
+
+        Apply(Warm);
+        WaitFor(() => _backend.SetCalls == 1);
+        Assert.True(RampBuilder.Build(Warm).ApproximatelyEquals(_backend.Ramps[Display1], 0));
+
+        Assert.True(_applier.RestoreAll(Wait));
+        Assert.True(Calibrated().ApproximatelyEquals(_backend.Ramps[Display1], 0));
     }
 
     [Fact]
@@ -373,8 +439,13 @@ public sealed class ColorApplierTests : IDisposable
             }
         }
 
+        /// <summary>Every set fails, as on a monitor that is asleep or mid mode change.</summary>
+        public volatile bool FailSets;
+
         public GammaResult SetRamp(string deviceName, GammaRamp ramp)
         {
+            if (FailSets)
+                return GammaResult.Failed;
             lock (Ramps)
                 Ramps[deviceName] = ramp.Clone();
             Interlocked.Increment(ref _setCalls);

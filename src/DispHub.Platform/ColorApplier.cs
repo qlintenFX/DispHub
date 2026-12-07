@@ -535,46 +535,71 @@ public sealed class ColorApplier : IColorApplier
     private static bool IsOriginal(GammaRamp ramp, RestoreEntry original) =>
         GammaRamp.FromBase64(original.Ramp) is { } originalRamp && originalRamp.ApproximatelyEquals(ramp, 0);
 
+    /// <summary>
+    /// Puts back every journaled original. What couldn't be put back stays in the journal, so the next start still
+    /// knows the real colours: a monitor that failed (asleep, mid mode change) and one that isn't connected now.
+    /// </summary>
     private bool RestoreOriginals()
     {
+        // An exit straight after the start, before the colour thread looked for monitors.
+        if (_monitors.Count == 0 && _journal.Monitors.Count > 0)
+            RefreshMonitors();
+
         bool ok = true;
+        var left = new RestoreJournalData();
         foreach ((string key, RestoreEntry entry) in _journal.Monitors)
         {
             MonitorInfo? monitor = _monitors.Find(m => string.Equals(m.Key, key, StringComparison.OrdinalIgnoreCase));
-            string? deviceName = monitor?.DeviceName ?? entry.DeviceName;
-            if (deviceName is null)
+            if (monitor is null)
+            {
+                // Its old device name may belong to another monitor now: keep its colours for when it's back.
+                left.Monitors[key] = entry;
                 continue;
-
-            if (entry.Ramp is not null && monitor is not { IsHdr: true })
-            {
-                GammaRamp ramp = GammaRamp.FromBase64(entry.Ramp) ?? GammaRamp.Identity();
-                if (_backend.SetRamp(deviceName, ramp) == GammaResult.Failed)
-                {
-                    _logger.LogWarning("Could not restore the original colours on {Display}", deviceName);
-                    ok = false;
-                }
             }
 
-            if (entry.VibranceLevel is { } level && _backend.Vibrance is { } vibrance && !vibrance.SetLevel(deviceName, level))
+            bool rampBack = entry.Ramp is null || monitor.IsHdr ||
+                _backend.SetRamp(monitor.DeviceName, GammaRamp.FromBase64(entry.Ramp) ?? GammaRamp.Identity()) != GammaResult.Failed;
+            if (!rampBack)
+                _logger.LogWarning("Could not restore the original colours on {Display}", monitor.DeviceName);
+
+            bool vibranceBack = entry.VibranceLevel is not { } level || _backend.Vibrance is not { } vibrance ||
+                vibrance.SetLevel(monitor.DeviceName, level);
+            if (!vibranceBack)
+                _logger.LogWarning("Could not restore the original vibrance on {Display}", monitor.DeviceName);
+
+            if (rampBack && vibranceBack)
             {
-                _logger.LogWarning("Could not restore the original {Vendor} vibrance on {Display}", vibrance.Vendor, deviceName);
-                ok = false;
+                _appliedRamps.Remove(key);
+                _appliedVibrance.Remove(key);
+                if (_states.GetValueOrDefault(key) is MonitorColorState.Applied or MonitorColorState.Limited)
+                    _states[key] = MonitorColorState.Original;
+                continue;
             }
+
+            ok = false;
+            left.Monitors[key] = new RestoreEntry
+            {
+                DeviceName = monitor.DeviceName,
+                Ramp = rampBack ? null : entry.Ramp,
+                VibranceLevel = vibranceBack ? null : entry.VibranceLevel,
+            };
         }
 
-        _journal = new RestoreJournalData();
-        _appliedRamps.Clear();
-        _appliedVibrance.Clear();
-        foreach (string key in _states.Keys.Where(k => _states[k] is MonitorColorState.Applied or MonitorColorState.Limited).ToList())
-            _states[key] = MonitorColorState.Original;
-
-        try
+        _journal = left;
+        if (left.Monitors.Count > 0)
         {
-            File.Delete(_journalPath);
+            SaveJournal();
         }
-        catch (IOException ex)
+        else
         {
-            _logger.LogWarning(ex, "Could not delete the restore journal");
+            try
+            {
+                File.Delete(_journalPath);
+            }
+            catch (IOException ex)
+            {
+                _logger.LogWarning(ex, "Could not delete the restore journal");
+            }
         }
 
         PublishStatus();
