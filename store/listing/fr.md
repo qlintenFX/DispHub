@@ -56,10 +56,14 @@ Remarques : les réglages basés sur le gamma ne sont pas disponibles tant que l
 9. Réglages distincts pour chaque écran (Pro)
 10. Couleurs d'origine restaurées en pause, à la sortie ou après un plantage
 11. Thème clair et sombre, démarrage avec Windows
+12. La luminosité propre de l'écran, sur les portables et la plupart des moniteurs
+13. Fréquence de rafraîchissement et HDR dans chaque profil (Pro)
+14. Fréquence plus basse sur batterie pour les écrans de portable (Pro)
+15. Compatible avec le streaming : OBS, Discord et les captures enregistrent vos couleurs habituelles
 
 ## Search terms
 
-luminosité écran, éclairage nocturne, température de couleur, profils d'écran, paramètres d'affichage, gamma, vibrance
+digital vibrance, saturation, filtre lumière bleue, luminosité écran, éclairage nocturne, température de couleur, gamma contraste HDR
 
 ## Screenshot captions
 

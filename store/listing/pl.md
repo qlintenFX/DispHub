@@ -56,10 +56,14 @@ Uwagi: zmiany oparte na gammie nie działają, gdy w Windows włączony jest HDR
 9. Osobne ustawienia dla każdego ekranu (Pro)
 10. Oryginalne kolory przywracane po wyłączeniu, zamknięciu lub awarii
 11. Jasny i ciemny motyw, uruchamianie z Windows
+12. Jasność samego ekranu w laptopach i większości monitorów
+13. Częstotliwość odświeżania i HDR w każdym profilu (Pro)
+14. Niższa częstotliwość odświeżania na baterii dla ekranów laptopów (Pro)
+15. Przyjazne dla streamów: OBS, Discord i zrzuty ekranu rejestrują normalne kolory
 
 ## Search terms
 
-nasycenie, gamma, jasność ekranu, oświetlenie nocne, temperatura barwowa, profile ekranu, vibrance
+digital vibrance, nasycenie, filtr światła niebieskiego, jasność ekranu, oświetlenie nocne, temperatura barwowa, gamma kontrast HDR
 
 ## Screenshot captions
 

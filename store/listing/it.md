@@ -56,10 +56,14 @@ Note: le regolazioni basate su gamma non sono disponibili mentre HDR di Windows 
 9. Impostazioni diverse per ogni schermo (Pro)
 10. Colori originali ripristinati in pausa, in uscita o dopo un arresto anomalo
 11. Tema chiaro e scuro, si avvia con Windows
+12. La luminosità dello schermo stesso, sui portatili e sulla maggior parte dei monitor
+13. Frequenza di aggiornamento e HDR in ogni profilo (Pro)
+14. Frequenza di aggiornamento più bassa a batteria per gli schermi dei portatili (Pro)
+15. Adatto allo streaming: OBS, Discord e gli screenshot registrano i tuoi colori normali
 
 ## Search terms
 
-luminosità schermo, luce notturna, temperatura colore, profili schermo, impostazioni schermo, gamma, vibrance
+digital vibrance, saturazione, filtro luce blu, luminosità schermo, luce notturna, temperatura colore, gamma contrasto HDR
 
 ## Screenshot captions
 

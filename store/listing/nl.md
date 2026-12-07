@@ -56,10 +56,14 @@ Let op: aanpassingen op basis van gamma zijn niet beschikbaar zolang HDR van Win
 9. Aparte instellingen per beeldscherm (Pro)
 10. Oorspronkelijke kleuren hersteld bij pauze, afsluiten of na een crash
 11. Licht en donker thema, start met Windows
+12. De eigen helderheid van het scherm, op laptops en de meeste monitoren
+13. Verversingssnelheid en HDR in elk profiel (Pro)
+14. Lagere verversingssnelheid op de accu voor laptopschermen (Pro)
+15. Geschikt voor streamen: OBS, Discord en screenshots leggen je normale kleuren vast
 
 ## Search terms
 
-helderheid beeldscherm, nachtlampje, kleurtemperatuur, beeldschermprofielen, beeldscherminstellingen, gamma, vibrance
+digital vibrance, verzadiging, blauwlichtfilter, helderheid beeldscherm, nachtlampje, kleurtemperatuur, gamma contrast HDR
 
 ## Screenshot captions
 

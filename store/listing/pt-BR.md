@@ -56,10 +56,14 @@ Observações: os ajustes baseados em gama não ficam disponíveis enquanto o HD
 9. Ajustes diferentes para cada tela (Pro)
 10. Cores originais restauradas ao pausar, sair ou depois de uma falha
 11. Tema claro e escuro, inicia com o Windows
+12. O brilho da própria tela, em notebooks e na maioria dos monitores
+13. Taxa de atualização e HDR em cada perfil (Pro)
+14. Taxa de atualização menor na bateria para telas de notebook (Pro)
+15. Bom para transmissões: OBS, Discord e capturas de tela registram suas cores normais
 
 ## Search terms
 
-brilho da tela, luz noturna, temperatura de cor, perfis de tela, configurações de tela, gamma, vibrance
+digital vibrance, saturação, filtro de luz azul, brilho da tela, luz noturna, temperatura de cor, gamma contraste HDR
 
 ## Screenshot captions
 

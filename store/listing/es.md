@@ -56,10 +56,14 @@ Notas: los ajustes basados en gamma no están disponibles mientras el HDR de Win
 9. Ajustes distintos para cada pantalla (Pro)
 10. Colores originales restaurados al pausar, salir o tras un cierre inesperado
 11. Tema claro y oscuro, e inicio con Windows
+12. El brillo propio de la pantalla, en portátiles y la mayoría de los monitores
+13. Frecuencia de actualización y HDR en cada perfil (Pro)
+14. Menor frecuencia de actualización con batería en pantallas de portátil (Pro)
+15. Pensado para transmisiones: OBS, Discord y las capturas registran tus colores habituales
 
 ## Search terms
 
-brillo de pantalla, luz nocturna, temperatura de color, perfiles de pantalla, ajustes del monitor, gamma, vibrance
+digital vibrance, saturación, filtro de luz azul, brillo de pantalla, luz nocturna, temperatura de color, gamma contraste HDR
 
 ## Screenshot captions
 

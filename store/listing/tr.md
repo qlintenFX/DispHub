@@ -56,10 +56,14 @@ Notlar: Windows HDR açıkken gamaya dayalı ayarlamalar kullanılamaz. Windows,
 9. Her ekran için farklı ayarlar (Pro)
 10. Duraklatma, çıkış veya çökme sonrasında orijinal renkler geri yüklenir
 11. Açık ve koyu tema, Windows ile başlar
+12. Dizüstü bilgisayarlarda ve çoğu monitörde ekranın kendi parlaklığı
+13. Her profilde yenileme hızı ve HDR (Pro)
+14. Dizüstü ekranlarında pille çalışırken daha düşük yenileme hızı (Pro)
+15. Yayına uygun: OBS, Discord ve ekran görüntüleri normal renklerinizi kaydeder
 
 ## Search terms
 
-canlılık, gama, ekran parlaklığı, gece ışığı, renk sıcaklığı, ekran profilleri, vibrance
+digital vibrance, doygunluk, mavi ışık filtresi, ekran parlaklığı, gece ışığı, renk sıcaklığı, gama kontrast HDR
 
 ## Screenshot captions
 
