@@ -262,6 +262,21 @@ public sealed class ColorApplierTests : IDisposable
     }
 
     [Fact]
+    public void Apply_QuietlyIgnoredUnderTheWiderLimits_FallsBackToTheUsualOnes()
+    {
+        _backend.Limits = RampLimits.Extended;
+        _backend.KeepsOldRamp = true;
+        _applier.Start();
+
+        Apply(new ColorSettings(TemperatureK: 2000));
+        WaitFor(() => _applier.Monitors.Count == 1 && _applier.Monitors[0].State != MonitorColorState.Original);
+
+        Assert.Equal(MonitorColorState.Limited, _applier.Monitors[0].State);
+        GammaRamp milder = RampBuilder.FitToLimits(RampBuilder.Build(new ColorSettings(TemperatureK: 2000)), RampLimits.Default);
+        Assert.True(milder.ApproximatelyEquals(_backend.Ramps[Display1], 0));
+    }
+
+    [Fact]
     public void OriginalColours_AreLeftToOtherPrograms()
     {
         _applier.Start();
@@ -540,10 +555,15 @@ public sealed class ColorApplierTests : IDisposable
         /// <summary>Every set fails, as on a monitor that is asleep or mid mode change.</summary>
         public volatile bool FailSets;
 
+        /// <summary>Outside the usual limits, report success but keep the old ramp, as some drivers do.</summary>
+        public bool KeepsOldRamp { get; set; }
+
         public GammaResult SetRamp(string deviceName, GammaRamp ramp)
         {
             if (FailSets)
                 return GammaResult.Failed;
+            if (KeepsOldRamp && !RampLimits.Default.Accepts(ramp))
+                return GammaResult.Rejected;
             lock (Ramps)
                 Ramps[deviceName] = ramp.Clone();
             Interlocked.Increment(ref _setCalls);

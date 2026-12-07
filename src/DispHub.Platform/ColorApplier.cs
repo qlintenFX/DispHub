@@ -431,12 +431,13 @@ public sealed class ColorApplier : IColorApplier
         }
 
         GammaResult result = _backend.SetRamp(monitor.DeviceName, target);
-        if (result == GammaResult.Failed && _limits != RampLimits.Default)
+        if (result != GammaResult.Applied && _limits != RampLimits.Default)
         {
-            // Windows may still keep its usual limits (some drivers ignore the wider range): try a milder version.
+            // Windows may still keep its usual limits (some drivers ignore the wider range, failing the call or quietly
+            // keeping the old ramp): try a milder version.
             GammaRamp milder = RampBuilder.FitToLimits(requestedRamp, RampLimits.Default);
             GammaResult retried = _backend.SetRamp(monitor.DeviceName, milder);
-            if (retried != GammaResult.Failed)
+            if (retried == GammaResult.Applied || (retried == GammaResult.Rejected && result == GammaResult.Failed))
             {
                 target = milder;
                 result = retried;
