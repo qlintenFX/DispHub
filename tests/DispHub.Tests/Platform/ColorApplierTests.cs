@@ -41,14 +41,21 @@ public sealed class ColorApplierTests : IDisposable
     public void Apply_FirstChange_JournalsOriginalBeforeSetting()
     {
         _backend.Ramps["\\\\.\\DISPLAY1"] = Calibrated();
+        // What is on disk at the moment of the first change: a crash right after it must still find the original.
+        RestoreJournalData? journalAtFirstSet = null;
+        int sets = 0;
+        _backend.BeforeSet = () =>
+        {
+            if (sets++ == 0)
+                journalAtFirstSet = JsonFiles.ReadJournal(JournalPath);
+        };
         _applier.Start();
 
         Apply(Warm);
         WaitFor(() => _backend.SetCalls > 0);
 
-        RestoreJournalData? journal = JsonFiles.ReadJournal(JournalPath);
-        Assert.NotNull(journal);
-        GammaRamp? original = GammaRamp.FromBase64(journal.Monitors[FakeBackend.MonitorKey].Ramp);
+        Assert.NotNull(journalAtFirstSet);
+        GammaRamp? original = GammaRamp.FromBase64(journalAtFirstSet.Monitors[FakeBackend.MonitorKey].Ramp);
         Assert.True(Calibrated().ApproximatelyEquals(original!, 0));
     }
 
@@ -558,8 +565,12 @@ public sealed class ColorApplierTests : IDisposable
         /// <summary>Outside the usual limits, report success but keep the old ramp, as some drivers do.</summary>
         public bool KeepsOldRamp { get; set; }
 
+        /// <summary>Runs on the colour thread as each set begins, before anything changes.</summary>
+        public Action? BeforeSet { get; set; }
+
         public GammaResult SetRamp(string deviceName, GammaRamp ramp)
         {
+            BeforeSet?.Invoke();
             if (FailSets)
                 return GammaResult.Failed;
             if (KeepsOldRamp && !RampLimits.Default.Accepts(ramp))
