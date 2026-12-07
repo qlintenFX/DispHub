@@ -641,13 +641,16 @@ Ayrıca DispHub'ın geliştirilmesini destekler.</value>
     <value>Uygulama ekle</value>
   </data>
   <data name="Apps_PickTitle" xml:space="preserve">
-    <value>Çalışan bir uygulama seçin</value>
+    <value>Bir uygulama seçin</value>
   </data>
   <data name="Apps_Browse" xml:space="preserve">
     <value>Gözat</value>
   </data>
   <data name="Apps_Search" xml:space="preserve">
-    <value>Çalışan uygulamalarda ara</value>
+    <value>Uygulamalarda ara</value>
+  </data>
+  <data name="Apps_NotRunning" xml:space="preserve">
+    <value>Çalışmıyor</value>
   </data>
   <data name="Apps_EmptyTitle" xml:space="preserve">
     <value>Henüz uygulama yok</value>

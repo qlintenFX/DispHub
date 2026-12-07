@@ -641,13 +641,16 @@ Wspiera też rozwój DispHub.</value>
     <value>Dodaj aplikację</value>
   </data>
   <data name="Apps_PickTitle" xml:space="preserve">
-    <value>Wybierz uruchomioną aplikację</value>
+    <value>Wybierz aplikację</value>
   </data>
   <data name="Apps_Browse" xml:space="preserve">
     <value>Przeglądaj</value>
   </data>
   <data name="Apps_Search" xml:space="preserve">
-    <value>Szukaj uruchomionych aplikacji</value>
+    <value>Szukaj aplikacji</value>
+  </data>
+  <data name="Apps_NotRunning" xml:space="preserve">
+    <value>Nieuruchomiona</value>
   </data>
   <data name="Apps_EmptyTitle" xml:space="preserve">
     <value>Brak aplikacji</value>

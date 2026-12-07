@@ -63,7 +63,11 @@ public sealed partial class AppsViewModel : PageViewModel
     [ObservableProperty] public partial string ForegroundStatus { get; set; } = "";
     [ObservableProperty] public partial bool CanAddForeground { get; set; }
 
+    /// <summary>The most installed apps a search adds below the running ones.</summary>
+    internal const int MostInstalled = 8;
+
     private List<RunningProgram> _running = [];
+    private IReadOnlyList<InstalledProgram> _installed = [];
 
     public override void OnShown() => RefreshForeground();
 
@@ -77,7 +81,14 @@ public sealed partial class AppsViewModel : PageViewModel
             _upgrade.ShowUpgrade(Loc.Get("Upgrade_AppRules"));
             return;
         }
-        _running = [.. ProgramInfo.WithWindows()];
+        ShowPicker(ProgramInfo.WithWindows(), ProgramInfo.Installed());
+    }
+
+    /// <summary>Opens the picker on these running programs; a search also finds installed ones that aren't running.</summary>
+    internal void ShowPicker(IEnumerable<RunningProgram> running, IReadOnlyList<InstalledProgram> installed)
+    {
+        _running = [.. running];
+        _installed = installed;
         PickerQuery = "";
         FilterRunning();
         IsPicking = true;
@@ -161,8 +172,24 @@ public sealed partial class AppsViewModel : PageViewModel
                      p.WindowTitle.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
                      Path.GetFileName(p.Path).Contains(query, StringComparison.OrdinalIgnoreCase)))
         {
-            bool hasRule = _app.Config.AppRules.Exists(r => RuleEngine.Matches(r, program.Path));
-            RunningApps.Add(new RunningAppItem(program.Path, program.Name, program.WindowTitle, AppIcons.For(program.Path), hasRule));
+            Show(program.Path, program.Name, program.WindowTitle);
+        }
+        if (query.Length == 0)
+            return;
+        // A game that isn't running yet can be found by name too.
+        foreach (InstalledProgram program in _installed
+                     .Where(p => !_running.Exists(r => string.Equals(r.Path, p.Path, StringComparison.OrdinalIgnoreCase)) &&
+                                 (p.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                                  Path.GetFileName(p.Path).Contains(query, StringComparison.OrdinalIgnoreCase)))
+                     .Take(MostInstalled))
+        {
+            Show(program.Path, program.Name, Loc.Get("Apps_NotRunning"));
+        }
+
+        void Show(string path, string name, string detail)
+        {
+            bool hasRule = _app.Config.AppRules.Exists(r => RuleEngine.Matches(r, path));
+            RunningApps.Add(new RunningAppItem(path, name, detail, AppIcons.For(path), hasRule));
         }
     }
 

@@ -626,13 +626,16 @@ Vous soutenez aussi le développement de DispHub.</value>
     <value>Ajouter une application</value>
   </data>
   <data name="Apps_PickTitle" xml:space="preserve">
-    <value>Choisissez une application en cours d'exécution</value>
+    <value>Choisissez une application</value>
   </data>
   <data name="Apps_Browse" xml:space="preserve">
     <value>Parcourir</value>
   </data>
   <data name="Apps_Search" xml:space="preserve">
-    <value>Rechercher dans les applications en cours</value>
+    <value>Rechercher une application</value>
+  </data>
+  <data name="Apps_NotRunning" xml:space="preserve">
+    <value>Pas en cours d'exécution</value>
   </data>
   <data name="Apps_EmptyTitle" xml:space="preserve">
     <value>Aucune application pour l'instant</value>
