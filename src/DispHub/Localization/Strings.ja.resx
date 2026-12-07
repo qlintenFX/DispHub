@@ -1396,4 +1396,7 @@ DispHub の開発の支援にもなります。</value>
   <data name="Settings_PanelOpacityHint" xml:space="preserve">
     <value>クイック パネルと画面上のメッセージのぼかし背景の不透明度です。低いほど背後がよく見えます。DispHub Pro で使えます。</value>
   </data>
+  <data name="Settings_PanelOpacityPro" xml:space="preserve">
+    <value>不透明度の変更は DispHub Pro の機能です</value>
+  </data>
 </root>

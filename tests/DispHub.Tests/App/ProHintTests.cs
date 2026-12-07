@@ -3,6 +3,7 @@
 
 using DispHub.Core.Config;
 using DispHub.Localization;
+using DispHub.Platform.Shell;
 using DispHub.Platform.Store;
 using DispHub.Services;
 using DispHub.Tests.Core;
@@ -46,6 +47,20 @@ public sealed class ProHintTests : IDisposable
     {
         Assert.False(schedule.ShowProHint);
         Assert.False(apps.ShowProHint);
+    });
+
+    [Fact]
+    public void LockedOpacity_OffersPro() => PreviewTests.OnSta(() =>
+    {
+        var license = new FakeLicenseService(startAsPro: false);
+        using var app = new AppController(new ConfigStore(_dir.Path), new AppControllerTests.FakeColors(), license, new AppControllerTests.FakeForeground(), NullLogger<AppController>.Instance);
+        app.SetTrial(DateTimeOffset.UtcNow.AddDays(-1));
+        var upgrade = new NoUpgrade();
+        using var settings = new SettingsViewModel(app, new TrialAutostart(), new ThemeService(app), upgrade);
+
+        Assert.False(settings.IsProPanelOpacity);
+        settings.UnlockPanelOpacityCommand.Execute(null);
+        Assert.Equal(1, upgrade.Offers);
     });
 
     private void Pages(bool owner, int trialDays, Action<ScheduleViewModel, AppsViewModel> check) => PreviewTests.OnSta(() =>

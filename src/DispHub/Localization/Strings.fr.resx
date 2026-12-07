@@ -1381,4 +1381,7 @@ Vous soutenez aussi le développement de DispHub.</value>
   <data name="Settings_PanelOpacityHint" xml:space="preserve">
     <value>Le degré d'opacité de l'arrière-plan flouté du panneau rapide et des messages à l'écran. Plus la valeur est basse, plus on voit ce qui se trouve derrière. Disponible avec DispHub Pro.</value>
   </data>
+  <data name="Settings_PanelOpacityPro" xml:space="preserve">
+    <value>Choisir l'opacité fait partie de DispHub Pro</value>
+  </data>
 </root>

@@ -52,7 +52,7 @@ public sealed class MainWindowPagesTests : IDisposable
             new ScheduleViewModel(_app, upgrade, price, TimeProvider.System),
             new AppsViewModel(_app, upgrade, price),
             new DisplaysViewModel(_app, upgrade),
-            new SettingsViewModel(_app, new TrialAutostart(), theme),
+            new SettingsViewModel(_app, new TrialAutostart(), theme, upgrade),
             new AboutViewModel(_app, _license, upgrade, price),
         ];
         var main = new MainViewModel(
@@ -78,7 +78,7 @@ public sealed class MainWindowPagesTests : IDisposable
         var about = new AboutViewModel(app, license, upgrade, price);
         using var main = new MainViewModel(
             home, new ProfilesViewModel(app, upgrade, price), new ScheduleViewModel(app, upgrade, price, TimeProvider.System), new AppsViewModel(app, upgrade, price),
-            new DisplaysViewModel(app, upgrade), new SettingsViewModel(app, new TrialAutostart(), new ThemeService(app)), about, app, license, upgrade, price);
+            new DisplaysViewModel(app, upgrade), new SettingsViewModel(app, new TrialAutostart(), new ThemeService(app), upgrade), about, app, license, upgrade, price);
 
         Assert.True(main.ShowUpgradeCard);
         Assert.False(home.ShowProCard);
@@ -90,7 +90,7 @@ public sealed class MainWindowPagesTests : IDisposable
     [Fact]
     public void Settings_DecodesThePhotosOnlyOnceShown() => PreviewTests.OnSta(() =>
     {
-        using var settings = new SettingsViewModel(_app, new TrialAutostart(), new ThemeService(_app));
+        using var settings = new SettingsViewModel(_app, new TrialAutostart(), new ThemeService(_app), new NoUpgrade());
         Assert.Empty(settings.PreviewPictures);
 
         settings.OnShown();
@@ -104,14 +104,14 @@ public sealed class MainWindowPagesTests : IDisposable
     {
         var theme = new ThemeService(_app);
         _app.Config.Ui.Language = Loc.Preference;
-        using (var settings = new SettingsViewModel(_app, new TrialAutostart(), theme))
+        using (var settings = new SettingsViewModel(_app, new TrialAutostart(), theme, new NoUpgrade()))
         {
             Assert.False(settings.LanguageNeedsRestart);
             settings.Language = settings.LanguageChoices.First(l => l.Code != Loc.Preference);
             Assert.True(settings.LanguageNeedsRestart);
         }
 
-        using var reopened = new SettingsViewModel(_app, new TrialAutostart(), theme);
+        using var reopened = new SettingsViewModel(_app, new TrialAutostart(), theme, new NoUpgrade());
         Assert.True(reopened.LanguageNeedsRestart);
         reopened.Language = reopened.LanguageChoices.First(l => l.Code == Loc.Preference);
         Assert.False(reopened.LanguageNeedsRestart);
