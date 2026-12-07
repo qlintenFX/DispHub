@@ -37,4 +37,24 @@ public sealed class WindowRenderingTests
             RenderOptions.ProcessRenderMode = RenderMode.Default;
         }
     }
+
+    [Fact]
+    public void Start_ForgetsWindowsCountedBefore()
+    {
+        try
+        {
+            WindowRendering.LargeWindowOpening();
+
+            WindowRendering.Start();
+            WindowRendering.LargeWindowOpening();
+            WindowRendering.LargeWindowClosed();
+
+            Assert.Equal(RenderMode.SoftwareOnly, RenderOptions.ProcessRenderMode);
+        }
+        finally
+        {
+            WindowRendering.Start();
+            RenderOptions.ProcessRenderMode = RenderMode.Default;
+        }
+    }
 }

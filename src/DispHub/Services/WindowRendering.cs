@@ -19,7 +19,11 @@ public static class WindowRendering
     private static int _largeWindows;
 
     /// <summary>Call once at start-up, before any window is created.</summary>
-    public static void Start() => RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+    public static void Start()
+    {
+        _largeWindows = 0;
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+    }
 
     /// <summary>
     /// The main window or the walkthrough is about to be created: windows created from now on draw on the graphics
