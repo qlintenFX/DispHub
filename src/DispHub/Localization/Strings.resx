@@ -1399,4 +1399,7 @@ It also supports development of DispHub.</value>
   <data name="Settings_PanelOpacityHint" xml:space="preserve">
     <value>How solid the blurred background of the quick panel and on-screen messages is. Lower shows more of what's behind them. Available with DispHub Pro.</value>
   </data>
+  <data name="Settings_PanelOpacityPro" xml:space="preserve">
+    <value>Choosing the opacity is part of DispHub Pro</value>
+  </data>
 </root>

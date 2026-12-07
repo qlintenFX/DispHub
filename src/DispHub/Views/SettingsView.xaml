@@ -161,18 +161,15 @@
       Icon="Blur24"
       Visibility="{x:Static svc:ThemeService.MaterialsVisibility}">
       <StackPanel Orientation="Horizontal">
-        <Border
-          Margin="0,0,12,0"
-          Padding="6,1"
+        <ui:Button
+          Margin="0,0,8,0"
           VerticalAlignment="Center"
-          Background="{DynamicResource AccentFillColorDefaultBrush}"
-          CornerRadius="4"
-          Visibility="{Binding IsProPanelOpacity, Converter={x:Static ctl:InverseBoolToVisibilityConverter.Instance}}">
-          <TextBlock
-            FontSize="11"
-            Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
-            Text="Pro" />
-        </Border>
+          Appearance="Transparent"
+          AutomationProperties.Name="{l:Tr Settings_PanelOpacityPro}"
+          Command="{Binding UnlockPanelOpacityCommand}"
+          Icon="{ui:SymbolIcon LockClosed24}"
+          ToolTip="{l:Tr Settings_PanelOpacityPro}"
+          Visibility="{Binding IsProPanelOpacity, Converter={x:Static ctl:InverseBoolToVisibilityConverter.Instance}}" />
         <Slider
           Width="180"
           VerticalAlignment="Center"

@@ -1384,4 +1384,7 @@ Je steunt er ook de ontwikkeling van DispHub mee.</value>
   <data name="Settings_PanelOpacityHint" xml:space="preserve">
     <value>Hoe ondoorzichtig de vervaagde achtergrond van het snelpaneel en de berichten op het scherm is. Lager toont meer van wat erachter ligt. Beschikbaar met DispHub Pro.</value>
   </data>
+  <data name="Settings_PanelOpacityPro" xml:space="preserve">
+    <value>De dekking kiezen hoort bij DispHub Pro</value>
+  </data>
 </root>

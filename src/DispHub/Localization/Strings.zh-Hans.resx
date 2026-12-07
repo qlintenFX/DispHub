@@ -1399,4 +1399,7 @@ Pro 为一次性购买,解锁:
   <data name="Settings_PanelOpacityHint" xml:space="preserve">
     <value>快速面板和屏幕消息的模糊背景有多不透明。数值越低,越能看到后面的内容。需要 DispHub Pro。</value>
   </data>
+  <data name="Settings_PanelOpacityPro" xml:space="preserve">
+    <value>选择不透明度是 DispHub Pro 的功能</value>
+  </data>
 </root>

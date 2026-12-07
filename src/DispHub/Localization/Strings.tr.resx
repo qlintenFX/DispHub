@@ -1399,4 +1399,7 @@ Ayrıca DispHub'ın geliştirilmesini destekler.</value>
   <data name="Settings_PanelOpacityHint" xml:space="preserve">
     <value>Hızlı panelin ve ekran mesajlarının bulanık arka planının ne kadar opak olduğu. Daha düşük değer arkalarındakini daha çok gösterir. DispHub Pro ile kullanılabilir.</value>
   </data>
+  <data name="Settings_PanelOpacityPro" xml:space="preserve">
+    <value>Opaklığı seçmek DispHub Pro'nun bir parçasıdır</value>
+  </data>
 </root>

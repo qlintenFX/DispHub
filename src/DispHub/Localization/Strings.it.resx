@@ -1384,4 +1384,7 @@ Inoltre sostieni lo sviluppo di DispHub.</value>
   <data name="Settings_PanelOpacityHint" xml:space="preserve">
     <value>Quanto è opaco lo sfondo sfocato del pannello rapido e dei messaggi a schermo. Un valore più basso mostra di più ciò che c'è dietro. Disponibile con DispHub Pro.</value>
   </data>
+  <data name="Settings_PanelOpacityPro" xml:space="preserve">
+    <value>Scegliere l'opacità fa parte di DispHub Pro</value>
+  </data>
 </root>

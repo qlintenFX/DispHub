@@ -18,14 +18,16 @@ public sealed partial class SettingsViewModel : PageViewModel
     private readonly AppController _app;
     private readonly IAutostart _autostart;
     private readonly ThemeService _theme;
+    private readonly IUpgradeService _upgrade;
     private bool _loading;
 
-    public SettingsViewModel(AppController app, IAutostart autostart, ThemeService theme)
+    public SettingsViewModel(AppController app, IAutostart autostart, ThemeService theme, IUpgradeService upgrade)
         : base(Loc.Get("Nav_Settings"), Wpf.Ui.Controls.SymbolRegular.Settings24)
     {
         _app = app;
         _autostart = autostart;
         _theme = theme;
+        _upgrade = upgrade;
         Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) => Load());
         AccentChoices =
         [
@@ -106,6 +108,9 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] public partial bool IsProPanelOpacity { get; set; }
 
     [ObservableProperty] public partial bool CanSetPanelOpacity { get; set; }
+
+    [RelayCommand]
+    private void UnlockPanelOpacity() => _upgrade.ShowUpgrade(Loc.Get("Settings_PanelOpacity"));
 
     partial void OnPanelOpacityChanged(double value)
     {

@@ -1399,4 +1399,7 @@ DispHub 개발을 지원하는 일이기도 합니다.</value>
   <data name="Settings_PanelOpacityHint" xml:space="preserve">
     <value>빠른 패널과 화면 메시지의 흐린 배경이 얼마나 불투명한지 정합니다. 낮을수록 뒤쪽이 더 많이 보입니다. DispHub Pro에서 사용할 수 있습니다.</value>
   </data>
+  <data name="Settings_PanelOpacityPro" xml:space="preserve">
+    <value>불투명도 선택은 DispHub Pro 기능입니다</value>
+  </data>
 </root>
