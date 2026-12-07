@@ -787,6 +787,9 @@ Ayrıca DispHub'ın geliştirilmesini destekler.</value>
   <data name="Profiles_NeedsPro" xml:space="preserve">
     <value>DispHub Pro için saklanıyor</value>
   </data>
+  <data name="Profiles_LockedHint" xml:space="preserve">
+    <value>Düzenlemeye devam edebilirsiniz. Pro aldığınızda ekrana uygulanır.</value>
+  </data>
   <data name="Apps_FreeHint" xml:space="preserve">
     <value>Ücretsiz sürüm bir uygulama için profil değiştirir. Pro bunu her uygulama için yapar.</value>
   </data>

@@ -787,6 +787,9 @@ DispHub の開発の支援にもなります。</value>
   <data name="Profiles_NeedsPro" xml:space="preserve">
     <value>DispHub Pro 用に保存されています</value>
   </data>
+  <data name="Profiles_LockedHint" xml:space="preserve">
+    <value>編集はできます。Pro を入手すると画面に適用されます。</value>
+  </data>
   <data name="Apps_FreeHint" xml:space="preserve">
     <value>無料版は 1 つのアプリでプロファイルを切り替えます。Pro ならすべてのアプリで切り替えます。</value>
   </data>

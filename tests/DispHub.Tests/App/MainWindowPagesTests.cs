@@ -48,7 +48,7 @@ public sealed class MainWindowPagesTests : IDisposable
         PageViewModel[] pages =
         [
             new HomeViewModel(_app, _license, upgrade, price, TimeProvider.System),
-            new ProfilesViewModel(_app, upgrade),
+            new ProfilesViewModel(_app, upgrade, price),
             new ScheduleViewModel(_app, upgrade, price, TimeProvider.System),
             new AppsViewModel(_app, upgrade, price),
             new DisplaysViewModel(_app, upgrade),

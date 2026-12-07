@@ -772,6 +772,9 @@ Además apoyas el desarrollo de DispHub.</value>
   <data name="Profiles_NeedsPro" xml:space="preserve">
     <value>Guardado para DispHub Pro</value>
   </data>
+  <data name="Profiles_LockedHint" xml:space="preserve">
+    <value>Puedes seguir editándolo. Se aplicará en cuanto tengas Pro.</value>
+  </data>
   <data name="Apps_FreeHint" xml:space="preserve">
     <value>La versión gratuita cambia de perfil para una aplicación. Pro lo hace para todas.</value>
   </data>

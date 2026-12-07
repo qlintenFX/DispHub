@@ -231,6 +231,16 @@
       Style="{StaticResource SettingCard}"
       Visibility="{Binding HasProfile, Converter={StaticResource BoolToVisibility}}">
       <StackPanel>
+        <ui:InfoBar
+          Title="{l:Tr Profiles_NeedsPro}"
+          Margin="0,0,0,16"
+          IsClosable="False"
+          IsOpen="True"
+          Message="{l:Tr Profiles_LockedHint}"
+          Severity="Informational"
+          Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}">
+          <ui:Button Command="{Binding UpgradeCommand}" Content="{Binding Price.ButtonText}" />
+        </ui:InfoBar>
         <Grid Margin="0,0,0,12">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />

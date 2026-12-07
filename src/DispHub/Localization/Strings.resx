@@ -787,6 +787,9 @@ It also supports development of DispHub.</value>
   <data name="Profiles_NeedsPro" xml:space="preserve">
     <value>Kept for DispHub Pro</value>
   </data>
+  <data name="Profiles_LockedHint" xml:space="preserve">
+    <value>You can still edit it. It goes on screen once you have Pro.</value>
+  </data>
   <data name="Apps_FreeHint" xml:space="preserve">
     <value>The free version switches profiles for one app. Pro does it for every app.</value>
   </data>
