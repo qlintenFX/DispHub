@@ -574,6 +574,9 @@ Inoltre sostieni lo sviluppo di DispHub.</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>Le pianificazioni funzionano con DispHub Pro. Qui puoi crearne una e vedere subito cosa farà.</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>Le pianificazioni funzionano con DispHub Pro, quindi questa si fermerà alla fine della prova.</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>Usata solo su questo PC per calcolare alba e tramonto.</value>
   </data>

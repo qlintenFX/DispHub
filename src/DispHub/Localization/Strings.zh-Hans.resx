@@ -589,6 +589,9 @@ Pro 为一次性购买,解锁:
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>计划需要 DispHub Pro 才能运行。你可以先在这里创建,并准确查看它会做什么。</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>计划需要 DispHub Pro 才能运行，因此试用结束后这个计划会停止。</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>仅在这台电脑上用于计算日出和日落时间。</value>
   </data>

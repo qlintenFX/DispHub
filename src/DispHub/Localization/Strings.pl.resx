@@ -589,6 +589,9 @@ Wspiera też rozwój DispHub.</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>Harmonogramy działają w DispHub Pro. Możesz go tu przygotować i najpierw zobaczyć, co dokładnie zrobi.</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>Harmonogramy działają w DispHub Pro, więc ten zatrzyma się po zakończeniu wersji próbnej.</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>Używane tylko na tym komputerze do obliczenia wschodu i zachodu słońca.</value>
   </data>

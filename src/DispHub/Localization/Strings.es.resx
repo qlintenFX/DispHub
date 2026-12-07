@@ -574,6 +574,9 @@ Además apoyas el desarrollo de DispHub.</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>Las programaciones funcionan con DispHub Pro. Aquí puedes crear una y ver antes exactamente lo que hará.</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>Las programaciones funcionan con DispHub Pro, así que esta se detendrá cuando termine la prueba.</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>Solo se usa en este PC para calcular el amanecer y el atardecer.</value>
   </data>

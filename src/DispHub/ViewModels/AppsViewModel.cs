@@ -24,11 +24,12 @@ public sealed partial class AppsViewModel : PageViewModel
     private readonly IUpgradeService _upgrade;
     private bool _ownChange;
 
-    public AppsViewModel(AppController app, IUpgradeService upgrade)
+    public AppsViewModel(AppController app, IUpgradeService upgrade, ProPrice price)
         : base(Loc.Get("Nav_Apps"), Wpf.Ui.Controls.SymbolRegular.AppsList24)
     {
         _app = app;
         _upgrade = upgrade;
+        Price = price;
         Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) =>
         {
             if (!_ownChange)
@@ -46,8 +47,14 @@ public sealed partial class AppsViewModel : PageViewModel
     /// <summary>Another app rule can be added (the free tier has one).</summary>
     [ObservableProperty] public partial bool CanAddRule { get; set; }
 
-    /// <summary>The free tier: say that one app is included and Pro does every app.</summary>
+    public ProPrice Price { get; }
+
+    [RelayCommand]
+    private Task Upgrade() => _upgrade.PurchaseAsync();
+
+    /// <summary>Pro isn't owned (the trial included): say that the free version does one app and Pro every app.</summary>
     [ObservableProperty] public partial bool ShowProHint { get; set; }
+    [ObservableProperty] public partial string ProHintTitle { get; set; } = "";
     [ObservableProperty] public partial bool HasRules { get; set; }
     [ObservableProperty] public partial bool IsPicking { get; set; }
     [ObservableProperty] public partial string PickerQuery { get; set; } = "";
@@ -162,7 +169,8 @@ public sealed partial class AppsViewModel : PageViewModel
     private void Load()
     {
         CanAddRule = _app.Features.CanAddAppRule(_app.Config.AppRules.Count);
-        ShowProHint = !_app.Features.HasPro;
+        ShowProHint = !_app.Features.IsPro;
+        ProHintTitle = _app.Features.InTrial ? Loc.Get("Trial_CardTitle") : "DispHub Pro";
         ProfileChoices.Clear();
         foreach (Profile profile in _app.Config.Profiles)
             ProfileChoices.Add(ProfileChoice.From(profile));

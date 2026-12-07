@@ -589,6 +589,9 @@ Ayrıca DispHub'ın geliştirilmesini destekler.</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>Zamanlamalar DispHub Pro ile çalışır. Burada bir tane oluşturup önce tam olarak ne yapacağını görebilirsiniz.</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>Zamanlamalar DispHub Pro ile çalışır, bu yüzden bu zamanlama deneme sürümü bitince durur.</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>Yalnızca bu bilgisayarda gün doğumu ve gün batımını hesaplamak için kullanılır.</value>
   </data>

@@ -10,17 +10,6 @@
   xmlns:vm="clr-namespace:DispHub.ViewModels"
   d:DataContext="{d:DesignInstance Type=vm:HomeViewModel}"
   mc:Ignorable="d">
-  <UserControl.Resources>
-    <!-- A small "Pro" label for features this user doesn't have yet. -->
-    <Style x:Key="ProBadge" TargetType="Border">
-      <Setter Property="Margin" Value="8,0,0,0" />
-      <Setter Property="Padding" Value="6,1" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-      <Setter Property="CornerRadius" Value="4" />
-    </Style>
-  </UserControl.Resources>
-
   <StackPanel>
     <TextBlock Style="{StaticResource PageTitle}" Text="{l:Tr Home_Title}" />
 
@@ -162,15 +151,7 @@
               <ui:SymbolIcon FontSize="24" Symbol="{Binding Icon}" />
             </ui:CardAction.Icon>
             <StackPanel>
-              <StackPanel Orientation="Horizontal">
-                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-                <Border Style="{StaticResource ProBadge}" Visibility="{Binding NeedsPro, Converter={StaticResource BoolToVisibility}}">
-                  <TextBlock
-                    FontSize="11"
-                    Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
-                    Text="Pro" />
-                </Border>
-              </StackPanel>
+              <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
               <TextBlock
                 Margin="0,2,0,0"
                 Text="{Binding Status}"

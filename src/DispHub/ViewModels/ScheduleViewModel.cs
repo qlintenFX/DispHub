@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DispHub.Controls;
 using DispHub.Core.Color;
+using DispHub.Core.Licensing;
 using DispHub.Core.Model;
 using DispHub.Core.Rules;
 using DispHub.Core.Schedule;
@@ -35,11 +36,12 @@ public sealed partial class ScheduleViewModel : PageViewModel
     private bool _loading;
     private bool _ownChange;
 
-    public ScheduleViewModel(AppController app, IUpgradeService upgrade, TimeProvider time)
+    public ScheduleViewModel(AppController app, IUpgradeService upgrade, ProPrice price, TimeProvider time)
         : base(Loc.Get("Nav_Schedule"), Wpf.Ui.Controls.SymbolRegular.CalendarClock24)
     {
         _app = app;
         _upgrade = upgrade;
+        Price = price;
         _time = time;
         _clock.Tick += (_, _) => RefreshTimeline();
         Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) =>
@@ -70,6 +72,16 @@ public sealed partial class ScheduleViewModel : PageViewModel
 
     [ObservableProperty] public partial bool Enabled { get; set; }
     [ObservableProperty] public partial bool IsPro { get; set; }
+
+    public ProPrice Price { get; }
+
+    [RelayCommand]
+    private Task Upgrade() => _upgrade.PurchaseAsync();
+
+    /// <summary>Pro isn't owned: say schedules are part of it, and during the trial that this one will stop.</summary>
+    [ObservableProperty] public partial bool ShowProHint { get; set; }
+    [ObservableProperty] public partial string ProHintTitle { get; set; } = "";
+    [ObservableProperty] public partial string ProHintText { get; set; } = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSunMode), nameof(IsHoursMode), nameof(IsCustomMode), nameof(IsSimpleMode))]
@@ -316,7 +328,11 @@ public sealed partial class ScheduleViewModel : PageViewModel
         ScheduleConfig schedule = _app.Config.Schedule;
         try
         {
-            IsPro = _app.Features.Schedules;
+            FeatureGate features = _app.Features;
+            IsPro = features.Schedules;
+            ShowProHint = !features.IsPro;
+            ProHintTitle = features.InTrial ? Loc.Get("Trial_CardTitle") : "DispHub Pro";
+            ProHintText = Loc.Get(features.InTrial ? "Schedule_TrialHint" : "Schedule_ProHint");
             Enabled = schedule.Enabled;
             Mode = schedule.Mode;
             ProfileChoices.Clear();

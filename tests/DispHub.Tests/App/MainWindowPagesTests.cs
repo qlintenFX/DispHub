@@ -49,8 +49,8 @@ public sealed class MainWindowPagesTests : IDisposable
         [
             new HomeViewModel(_app, _license, upgrade, price, TimeProvider.System),
             new ProfilesViewModel(_app, upgrade),
-            new ScheduleViewModel(_app, upgrade, TimeProvider.System),
-            new AppsViewModel(_app, upgrade),
+            new ScheduleViewModel(_app, upgrade, price, TimeProvider.System),
+            new AppsViewModel(_app, upgrade, price),
             new DisplaysViewModel(_app, upgrade),
             new SettingsViewModel(_app, new TrialAutostart(), theme),
             new AboutViewModel(_app, _license, upgrade, price),

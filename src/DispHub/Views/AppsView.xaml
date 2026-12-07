@@ -15,13 +15,18 @@
     <TextBlock Style="{StaticResource PageSubtitle}" Text="{l:Tr Apps_Subtitle}" />
 
     <ui:InfoBar
-      Title="DispHub Pro"
+      Title="{Binding ProHintTitle}"
       Margin="0,0,0,12"
       IsClosable="False"
       IsOpen="True"
       Message="{l:Tr Apps_FreeHint}"
       Severity="Informational"
-      Visibility="{Binding ShowProHint, Converter={StaticResource BoolToVisibility}}" />
+      Visibility="{Binding ShowProHint, Converter={StaticResource BoolToVisibility}}">
+      <ui:Button
+        Margin="0,0,0,4"
+        Command="{Binding UpgradeCommand}"
+        Content="{Binding Price.ButtonText}" />
+    </ui:InfoBar>
 
     <!-- What's in front -->
     <Border

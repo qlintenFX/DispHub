@@ -574,6 +574,9 @@ Vous soutenez aussi le développement de DispHub.</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>Les planifications fonctionnent avec DispHub Pro. Vous pouvez en créer une ici et voir d'abord exactement ce qu'elle fera.</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>Les planifications fonctionnent avec DispHub Pro : celle-ci s'arrêtera à la fin de l'essai.</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>Utilisé uniquement sur ce PC pour calculer le lever et le coucher du soleil.</value>
   </data>
