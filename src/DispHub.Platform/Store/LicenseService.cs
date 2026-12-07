@@ -18,6 +18,12 @@ public enum PurchaseResult
 /// <summary>A tip that can be left: its Store offer token and its price as the Store shows it.</summary>
 public sealed record TipOption(string OfferToken, string Price);
 
+/// <summary>
+/// Pro's price as the Store shows it here, in the local currency. During a sale <paramref name="UsualPrice"/> is the
+/// price without it, and <paramref name="SaleEnds"/> when it ends, if the sale has an end.
+/// </summary>
+public sealed record ProOffer(string Price, string? UsualPrice = null, DateTimeOffset? SaleEnds = null);
+
 public interface ILicenseService
 {
     bool IsPro { get; }
@@ -38,6 +44,9 @@ public interface ILicenseService
 
     /// <summary>Shows the Store purchase dialog, owned by <paramref name="windowHandle"/> (must be a visible window).</summary>
     Task<PurchaseResult> PurchaseProAsync(nint windowHandle);
+
+    /// <summary>Pro's price, and its sale if one runs; null outside the Store build or when the Store can't say.</summary>
+    Task<ProOffer?> GetProOfferAsync();
 
     /// <summary>Shows the Store rating dialog. Returns true if the user submitted a rating.</summary>
     Task<bool> RequestReviewAsync(nint windowHandle);
@@ -65,6 +74,8 @@ public sealed class UnlockedLicenseService : ILicenseService
     public Task InitializeAsync() => Task.CompletedTask;
 
     public Task<PurchaseResult> PurchaseProAsync(nint windowHandle) => Task.FromResult(PurchaseResult.AlreadyOwned);
+
+    public Task<ProOffer?> GetProOfferAsync() => Task.FromResult<ProOffer?>(null);
 
     public Task<bool> RequestReviewAsync(nint windowHandle) => Task.FromResult(false);
 
@@ -102,6 +113,11 @@ public sealed class FakeLicenseService(bool startAsPro) : ILicenseService
         return Task.FromResult(PurchaseResult.Purchased);
     }
 
+    /// <summary>A sale like the launch price, ending a week from now.</summary>
+    public ProOffer? Offer { get; set; } = new("€3.99", "€5.99", new DateTimeOffset(DateTime.UtcNow.Date.AddDays(8), TimeSpan.Zero));
+
+    public Task<ProOffer?> GetProOfferAsync() => Task.FromResult(Offer);
+
     public Task<bool> RequestReviewAsync(nint windowHandle) => Task.FromResult(false);
 
     public Task<IReadOnlyList<TipOption>> GetTipsAsync() =>
@@ -123,6 +139,7 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
     public static readonly ImmutableArray<string> TipOfferTokens = ["tip-small", "tip-medium", "tip-large"];
 
     private StoreContext? _context;
+    private volatile CachedOffer? _offer;
     private volatile bool _isPro;
     private volatile bool _isKnown;
     /// <summary>The Store said this session's purchase went through; its licence can take a moment to show it.</summary>
@@ -240,6 +257,34 @@ public sealed class StoreLicenseService(ILogger<StoreLicenseService> logger) : I
             return PurchaseResult.Failed;
         }
     }
+
+    public async Task<ProOffer?> GetProOfferAsync()
+    {
+        // Each window that opens asks; the Store is asked again at most once an hour, as a sale can start or end.
+        if (_offer is { } cached && DateTimeOffset.UtcNow - cached.At < TimeSpan.FromHours(1))
+            return cached.Offer;
+        if (Context() is not { } context)
+            return null;
+        try
+        {
+            StoreProductQueryResult products = await context.GetAssociatedStoreProductsAsync(["Durable"]);
+            if (products.Products.Values.FirstOrDefault(p => p.InAppOfferToken == ProOfferToken)?.Price is not { } price)
+                return null;
+            // A sale with no end reports DateTimeOffset.MaxValue.
+            ProOffer offer = price.IsOnSale
+                ? new ProOffer(price.FormattedPrice, price.FormattedBasePrice, price.SaleEndDate.Year < 9000 ? price.SaleEndDate : null)
+                : new ProOffer(price.FormattedPrice);
+            _offer = new CachedOffer(DateTimeOffset.UtcNow, offer);
+            return offer;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not read Pro's price");
+            return null;
+        }
+    }
+
+    private sealed record CachedOffer(DateTimeOffset At, ProOffer Offer);
 
     public async Task<bool> RequestReviewAsync(nint windowHandle)
     {

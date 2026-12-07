@@ -217,6 +217,12 @@ It will be added as a new profile and switched on so you can see it.</value>
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>Per-app profiles, schedules, shadow boost, HDR and more. One-time purchase.</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{0} until {1}, then {2}.</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>{0} on sale, usually {1}.</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>All displays</value>
   </data>

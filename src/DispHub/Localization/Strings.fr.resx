@@ -184,6 +184,12 @@ Il sera ajouté comme nouveau profil et activé pour que vous puissiez le voir.<
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>Profils par application, planifications et réglages par écran. Achat unique.</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{0} jusqu'au {1}, puis {2}.</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>{0} en promotion, habituellement {1}.</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>Tous les écrans</value>
   </data>

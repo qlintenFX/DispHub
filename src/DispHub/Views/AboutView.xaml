@@ -31,14 +31,14 @@
     </StackPanel>
 
     <ctl:SettingsCard
-      Description="{l:Tr Pro_LongPitch}"
+      Description="{Binding Price.Pitch}"
       Header="DispHub Pro"
       Icon="Star24"
       Visibility="{Binding CanUpgrade, Converter={StaticResource BoolToVisibility}}">
       <ui:Button
         Appearance="Primary"
         Command="{Binding UpgradeCommand}"
-        Content="{l:Tr Common_GetPro}" />
+        Content="{Binding Price.ButtonText}" />
     </ctl:SettingsCard>
 
     <ctl:SectionHeader Text="{l:Tr About_NoteHeader}" />

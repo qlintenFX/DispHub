@@ -217,6 +217,12 @@ Zostanie dodany jako nowy profil i włączony, żebyś mógł go zobaczyć.</val
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>Profile dla aplikacji, harmonogramy, rozjaśnianie cieni, HDR i więcej. Jednorazowy zakup.</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{0} do {1}, potem {2}.</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>{0} w promocji, zwykle {1}.</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>Wszystkie ekrany</value>
   </data>

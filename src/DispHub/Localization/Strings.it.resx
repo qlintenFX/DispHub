@@ -184,6 +184,12 @@ Verrà aggiunta come nuovo profilo e attivata così puoi vederla.</value>
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>Profili per app, pianificazioni e impostazioni per schermo. Acquisto unico.</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{0} fino al {1}, poi {2}.</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>{0} in offerta, di solito {1}.</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>Tutti gli schermi</value>
   </data>

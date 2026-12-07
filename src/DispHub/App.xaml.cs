@@ -251,7 +251,8 @@ public partial class App : Application
         services.AddSingleton<AppState>();
         services.AddSingleton<ReviewPrompt>();
         services.AddSingleton<ProTrial>();
-        services.AddSingleton<IUpgradeService>(sp => new UpgradeService(sp.GetRequiredService<ILicenseService>(), GetMainWindow));
+        services.AddSingleton<ProPrice>();
+        services.AddSingleton<IUpgradeService>(sp => new UpgradeService(sp.GetRequiredService<ILicenseService>(), sp.GetRequiredService<ProPrice>(), GetMainWindow));
         services.AddSingleton<QuickPanelViewModel>();
         // The main window and its pages exist while it's open (see GetMainWindow).
         services.AddScoped<HomeViewModel>();

@@ -140,7 +140,7 @@
       Header="{l:Tr Home_NoSchedule}"
       Icon="Clock24"
       Visibility="{Binding ScheduleNeedsPro, Converter={StaticResource BoolToVisibility}}">
-      <ui:Button Command="{Binding UpgradeCommand}" Content="{l:Tr Common_GetPro}" />
+      <ui:Button Command="{Binding UpgradeCommand}" Content="{Binding Price.ButtonText}" />
     </ctl:SettingsCard>
     <!-- Where each feature stands. -->
     <ctl:SectionHeader Text="{l:Tr Home_Features}" />
@@ -195,14 +195,14 @@
     <!-- What Pro adds, for free users in the Store build. -->
     <ctl:SettingsCard
       Margin="0,16,0,0"
-      Description="{l:Tr Pro_LongPitch}"
+      Description="{Binding Price.Pitch}"
       Header="DispHub Pro"
       Icon="Star24"
       Visibility="{Binding ShowPro, Converter={StaticResource BoolToVisibility}}">
       <ui:Button
         Appearance="Primary"
         Command="{Binding UpgradeCommand}"
-        Content="{l:Tr Common_GetPro}" />
+        Content="{Binding Price.ButtonText}" />
     </ctl:SettingsCard>
 
     <WrapPanel Margin="-12,20,0,0">

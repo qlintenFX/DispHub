@@ -24,10 +24,11 @@ public sealed partial class AboutViewModel : PageViewModel
     private readonly ILicenseService _license;
     private readonly IUpgradeService _upgrade;
 
-    public AboutViewModel(AppController app, ILicenseService license, IUpgradeService upgrade)
+    public AboutViewModel(AppController app, ILicenseService license, IUpgradeService upgrade, ProPrice price)
         : base(Loc.Get("Nav_About"), Wpf.Ui.Controls.SymbolRegular.Info24)
     {
         _app = app;
+        Price = price;
         _license = license;
         _upgrade = upgrade;
         Events.On(h => _app.LicenceChanged += h, h => _app.LicenceChanged -= h, (_, _) => RefreshLicense());
@@ -42,6 +43,8 @@ public sealed partial class AboutViewModel : PageViewModel
 
     [ObservableProperty]
     public partial bool CanUpgrade { get; set; }
+
+    public ProPrice Price { get; }
 
     /// <summary>The tips the Store offers, with their local prices; empty outside the Store build.</summary>
     public ObservableCollection<TipOption> Tips { get; } = [];

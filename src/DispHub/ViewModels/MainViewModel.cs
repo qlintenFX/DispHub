@@ -66,10 +66,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         AboutViewModel about,
         AppController app,
         ILicenseService license,
-        IUpgradeService upgrade)
+        IUpgradeService upgrade,
+        ProPrice price)
     {
         _app = app;
         Home = home;
+        Price = price;
         _license = license;
         _upgrade = upgrade;
         Pages = [home, profiles, schedule, apps, displays];
@@ -88,6 +90,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     public HomeViewModel Home { get; }
+
+    public ProPrice Price { get; }
 
     public void Dispose() => _events.Dispose();
 
@@ -191,6 +195,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _ => Loc.Format("Trial_DaysLeft", days),
         };
         ShowUpgradeCard = ShowUpgrade && IsNavExpanded;
+        if (ShowUpgrade)
+            _ = Price.RefreshAsync();
     }
 
     private void RefreshLayout()

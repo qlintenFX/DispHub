@@ -184,6 +184,12 @@ Sie wird als neues Profil hinzugefügt und eingeschaltet, damit du sie sehen kan
   <data name="Pro_ShortPitch" xml:space="preserve">
     <value>Profile pro App, Zeitpläne und Einstellungen pro Bildschirm. Einmalkauf.</value>
   </data>
+  <data name="Pro_Sale" xml:space="preserve">
+    <value>{0} bis {1}, danach {2}.</value>
+  </data>
+  <data name="Pro_SaleOpen" xml:space="preserve">
+    <value>{0} im Angebot, sonst {1}.</value>
+  </data>
   <data name="Profiles_AllDisplays" xml:space="preserve">
     <value>Alle Bildschirme</value>
   </data>
