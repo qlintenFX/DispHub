@@ -29,6 +29,8 @@ public sealed partial class DisplaysViewModel : PageViewModel
         Events.On(h => _app.ModeAbilitiesChanged += h, h => _app.ModeAbilitiesChanged -= h, (_, _) => Load());
         Events.On<ChangeSource>(h => _app.StateChanged += h, h => _app.StateChanged -= h, (_, _) => Load());
         Events.On(h => _app.PowerChanged += h, h => _app.PowerChanged -= h, (_, _) => Load());
+        // Buying Pro here, or the trial ending, unlocks or locks the refresh rate rows at once.
+        Events.On(h => _app.LicenceChanged += h, h => _app.LicenceChanged -= h, (_, _) => Load());
         Events.On(h => _app.MonitorLevelsChanged += h, h => _app.MonitorLevelsChanged -= h, (_, _) =>
         {
             foreach (DisplayItem item in Displays)
