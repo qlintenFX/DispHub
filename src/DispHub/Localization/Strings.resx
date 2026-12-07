@@ -241,9 +241,6 @@ It will be added as a new profile and switched on so you can see it.</value>
   <data name="Profiles_Duplicate" xml:space="preserve">
     <value>Duplicate</value>
   </data>
-  <data name="Profiles_FreeLimit" xml:space="preserve">
-    <value>The free version includes {0} profiles. Get Pro for unlimited profiles.</value>
-  </data>
   <data name="Profiles_Gamma" xml:space="preserve">
     <value>Gamma</value>
   </data>
@@ -622,9 +619,6 @@ It also supports development of DispHub.</value>
   <data name="Apps_Subtitle" xml:space="preserve">
     <value>Use a profile automatically while an app is in front, and go back to your normal profile when you switch away.</value>
   </data>
-  <data name="Apps_ProHint" xml:space="preserve">
-    <value>App profiles run with DispHub Pro. You can add apps now; they start switching when you upgrade.</value>
-  </data>
   <data name="Apps_LastInFront" xml:space="preserve">
     <value>Last app in front</value>
   </data>
@@ -654,9 +648,6 @@ It also supports development of DispHub.</value>
   </data>
   <data name="Apps_Remove" xml:space="preserve">
     <value>Remove</value>
-  </data>
-  <data name="Apps_OrderHint" xml:space="preserve">
-    <value>If an app appears twice, the first rule in the list wins.</value>
   </data>
   <data name="Apps_ChooseProgram" xml:space="preserve">
     <value>Choose a program</value>

@@ -208,9 +208,6 @@ Il sera ajouté comme nouveau profil et activé pour que vous puissiez le voir.<
   <data name="Profiles_Duplicate" xml:space="preserve">
     <value>Dupliquer</value>
   </data>
-  <data name="Profiles_FreeLimit" xml:space="preserve">
-    <value>La version gratuite comprend {0} profils. Passez à Pro pour des profils illimités.</value>
-  </data>
   <data name="Profiles_Gamma" xml:space="preserve">
     <value>Gamma</value>
   </data>
@@ -607,9 +604,6 @@ Vous soutenez aussi le développement de DispHub.</value>
   <data name="Apps_Subtitle" xml:space="preserve">
     <value>Utilisez automatiquement un profil tant qu'une application est au premier plan, puis revenez à votre profil habituel dès que vous changez d'application.</value>
   </data>
-  <data name="Apps_ProHint" xml:space="preserve">
-    <value>Les profils par application fonctionnent avec DispHub Pro. Vous pouvez dès maintenant ajouter des applications ; elles changeront de profil une fois passé à Pro.</value>
-  </data>
   <data name="Apps_LastInFront" xml:space="preserve">
     <value>Dernière application au premier plan</value>
   </data>
@@ -639,9 +633,6 @@ Vous soutenez aussi le développement de DispHub.</value>
   </data>
   <data name="Apps_Remove" xml:space="preserve">
     <value>Supprimer</value>
-  </data>
-  <data name="Apps_OrderHint" xml:space="preserve">
-    <value>Si une application apparaît deux fois, c'est la première règle de la liste qui s'applique.</value>
   </data>
   <data name="Apps_ChooseProgram" xml:space="preserve">
     <value>Choisir un programme</value>
