@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using DispHub.Core.Color;
 using DispHub.Core.Config;
+using DispHub.Localization;
 using DispHub.Platform.Store;
 using DispHub.Services;
 using DispHub.Tests.Core;
@@ -16,6 +17,7 @@ namespace DispHub.Tests.App;
 public sealed class QuickPanelViewModelTests : IDisposable
 {
     private readonly TempDirectory _dir = new();
+    private readonly TempDirectory _brightnessDir = new();
     private readonly AppController _app;
     private readonly QuickPanelViewModel _panel;
 
@@ -30,6 +32,7 @@ public sealed class QuickPanelViewModelTests : IDisposable
     {
         _app.Dispose();
         _dir.Dispose();
+        _brightnessDir.Dispose();
     }
 
     [Fact]
@@ -47,6 +50,72 @@ public sealed class QuickPanelViewModelTests : IDisposable
         _app.ActivateProfile(_app.Config.Profiles[0].Id, ChangeSource.Tray);
         Assert.True(_panel.Profiles[0].IsActive);
     });
+
+    [Fact]
+    public void Screens_NoneWhenNoScreenReportsItsBrightness() => PreviewTests.OnSta(() =>
+    {
+        _panel.Shown();
+
+        Assert.Empty(_panel.Screens);
+        Assert.False(_panel.HasScreens);
+    });
+
+    [Fact]
+    public void Screens_ShowTheScreensOwnBrightness_AndCallASingleOneScreen() => PreviewTests.OnSta(() =>
+    {
+        (QuickPanelViewModel panel, _, AppController app) = WithBrightness();
+        using (app)
+        {
+            panel.Shown();
+
+            QuickScreen screen = Assert.Single(panel.Screens);
+            Assert.True(panel.HasScreens);
+            Assert.Equal("m1", screen.Key);
+            Assert.Equal(Loc.Get("Quick_Screen"), screen.Name);
+            Assert.Equal(60, screen.Level);
+        }
+    });
+
+    [Fact]
+    public void ScreenSlider_SetsTheScreensOwnBrightness() => PreviewTests.OnSta(() =>
+    {
+        (QuickPanelViewModel panel, AppControllerTests.FakeBrightness brightness, AppController app) = WithBrightness();
+        using (app)
+        {
+            panel.Shown();
+
+            panel.Screens[0].Level = 35;
+
+            Assert.Equal([("m1", 35)], brightness.Sent);
+        }
+    });
+
+    [Fact]
+    public void ScreenSlider_FollowsTheScreensButtons_WithoutSendingTheLevelBack() => PreviewTests.OnSta(() =>
+    {
+        (QuickPanelViewModel panel, AppControllerTests.FakeBrightness brightness, AppController app) = WithBrightness();
+        using (app)
+        {
+            panel.Shown();
+            QuickScreen screen = panel.Screens[0];
+
+            brightness.Reads("m1", 80);
+            panel.Refresh();
+
+            // The same row moves, so a slider being dragged isn't dropped.
+            Assert.Same(screen, Assert.Single(panel.Screens));
+            Assert.Equal(80, screen.Level);
+            Assert.Empty(brightness.Sent);
+        }
+    });
+
+    private (QuickPanelViewModel Panel, AppControllerTests.FakeBrightness Brightness, AppController App) WithBrightness()
+    {
+        var brightness = new AppControllerTests.FakeBrightness();
+        var app = new AppController(new ConfigStore(_brightnessDir.Path), new AppControllerTests.FakeColors(), new FakeLicenseService(startAsPro: true), new AppControllerTests.FakeForeground(), NullLogger<AppController>.Instance, brightness: brightness);
+        app.Start(new AppControllerTests.FakeHotkeys());
+        return (new QuickPanelViewModel(app), brightness, app);
+    }
 
     [Fact]
     public void WarmthSlider_IsAtTheLeft_ForNeutralColours()

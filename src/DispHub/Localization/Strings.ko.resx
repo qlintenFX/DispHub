@@ -973,6 +973,9 @@ DispHub 개발을 지원하는 일이기도 합니다.</value>
   <data name="Quick_Warmth" xml:space="preserve">
     <value>따뜻함</value>
   </data>
+  <data name="Quick_Screen" xml:space="preserve">
+    <value>화면</value>
+  </data>
   <data name="Displays_Showing" xml:space="preserve">
     <value>{0} 표시 중</value>
   </data>

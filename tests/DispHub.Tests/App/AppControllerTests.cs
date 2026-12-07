@@ -606,7 +606,15 @@ public sealed class AppControllerTests : IDisposable
         /// <summary>What <see cref="RestoreAll"/> reports is still to put back, like a monitor that isn't connected.</summary>
         public IReadOnlyDictionary<string, int> LeftAfterRestore { get; set; } = new Dictionary<string, int>();
 
-        public IReadOnlyDictionary<string, int> Levels { get; } = new Dictionary<string, int> { ["m1"] = 60 };
+        private readonly Dictionary<string, int> _levels = new() { ["m1"] = 60 };
+
+        public IReadOnlyDictionary<string, int> Levels => _levels;
+
+        /// <summary>Levels set by hand, in order.</summary>
+        public List<(string Key, int Percent)> Sent { get; } = [];
+
+        /// <summary>The screen reports a level, as when its own buttons change it.</summary>
+        public void Reads(string monitorKey, int percent) => _levels[monitorKey] = percent;
 
         public event EventHandler<IReadOnlyDictionary<string, int>>? OriginalsChanged;
 
@@ -629,9 +637,7 @@ public sealed class AppControllerTests : IDisposable
 
         public void Apply(IReadOnlyDictionary<string, int?> targets) => Last = targets;
 
-        public void SetLevel(string monitorKey, int percent)
-        {
-        }
+        public void SetLevel(string monitorKey, int percent) => Sent.Add((monitorKey, percent));
 
         public void Reread()
         {

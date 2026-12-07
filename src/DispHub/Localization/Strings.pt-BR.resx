@@ -958,6 +958,9 @@ Você também apoia o desenvolvimento do DispHub.</value>
   <data name="Quick_Warmth" xml:space="preserve">
     <value>Temperatura</value>
   </data>
+  <data name="Quick_Screen" xml:space="preserve">
+    <value>Tela</value>
+  </data>
   <data name="Displays_Showing" xml:space="preserve">
     <value>Mostrando {0}</value>
   </data>

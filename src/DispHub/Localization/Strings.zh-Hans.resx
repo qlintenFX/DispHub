@@ -973,6 +973,9 @@ Pro 为一次性购买,解锁:
   <data name="Quick_Warmth" xml:space="preserve">
     <value>暖色</value>
   </data>
+  <data name="Quick_Screen" xml:space="preserve">
+    <value>屏幕</value>
+  </data>
   <data name="Displays_Showing" xml:space="preserve">
     <value>正在显示 {0}</value>
   </data>

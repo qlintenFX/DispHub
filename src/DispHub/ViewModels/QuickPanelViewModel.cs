@@ -8,6 +8,7 @@ using DispHub.Core.Color;
 using DispHub.Core.Model;
 using DispHub.Core.Rules;
 using DispHub.Localization;
+using DispHub.Platform.Displays;
 using DispHub.Services;
 
 namespace DispHub.ViewModels;
@@ -29,6 +30,11 @@ public sealed partial class QuickPanelViewModel : ObservableObject
         _app.ConfigChanged += (_, _) => RefreshIfOpen();
         _app.ProfileEdited += (_, _) => RefreshIfOpen();
         _app.PowerChanged += (_, _) => RefreshIfOpen();
+        _app.MonitorLevelsChanged += (_, _) =>
+        {
+            if (IsOpen)
+                RefreshScreens();
+        };
     }
 
     /// <summary>
@@ -44,6 +50,11 @@ public sealed partial class QuickPanelViewModel : ObservableObject
     public event EventHandler? CloseRequested;
 
     public ObservableCollection<QuickProfile> Profiles { get; } = [];
+
+    /// <summary>Screens whose own brightness DispHub can set: a laptop's panel, or a monitor over DDC/CI.</summary>
+    public ObservableCollection<QuickScreen> Screens { get; } = [];
+
+    [ObservableProperty] public partial bool HasScreens { get; set; }
 
     /// <summary>Profiles on (the switch at the top).</summary>
     [ObservableProperty] public partial bool IsActive { get; set; }
@@ -76,6 +87,15 @@ public sealed partial class QuickPanelViewModel : ObservableObject
     {
         if (IsOpen)
             Refresh();
+    }
+
+    /// <summary>The panel has just come on screen.</summary>
+    public void Shown()
+    {
+        IsOpen = true;
+        Refresh();
+        // A monitor's own buttons may have changed its brightness; the sliders follow once it has been read.
+        _app.RereadMonitorLevels();
     }
 
     public void Refresh()
@@ -113,6 +133,24 @@ public sealed partial class QuickPanelViewModel : ObservableObject
         {
             _loading = false;
         }
+        RefreshScreens();
+    }
+
+    private void RefreshScreens()
+    {
+        IReadOnlyDictionary<string, int> levels = _app.MonitorLevels;
+        List<MonitorInfo> screens = [.. _app.Monitors.Select(m => m.Monitor).Where(m => levels.ContainsKey(m.Key))];
+        if (screens.Select(m => m.Key).SequenceEqual(Screens.Select(s => s.Key)))
+        {
+            // Same screens: move the sliders without rebuilding them, which would drop one being dragged.
+            foreach (QuickScreen screen in Screens)
+                screen.Show(levels[screen.Key]);
+            return;
+        }
+        Screens.Clear();
+        foreach (MonitorInfo monitor in screens)
+            Screens.Add(new QuickScreen(_app, monitor.Key, screens.Count == 1 ? Loc.Get("Quick_Screen") : monitor.Name, levels[monitor.Key]));
+        HasScreens = Screens.Count > 0;
     }
 
     partial void OnIsActiveChanged(bool value)
@@ -147,6 +185,49 @@ public sealed partial class QuickPanelViewModel : ObservableObject
             return;
         _app.UpdateProfileColor(id, change(profile.Color).Clamp());
     }
+}
+
+/// <summary>A screen's own brightness: the backlight that its buttons, or the laptop's keys, change.</summary>
+public sealed partial class QuickScreen : ObservableObject
+{
+    private readonly AppController _app;
+    private bool _showing;
+
+    public QuickScreen(AppController app, string key, string name, int level)
+    {
+        _app = app;
+        Key = key;
+        Name = name;
+        Show(level);
+    }
+
+    public string Key { get; }
+    public string Name { get; }
+
+    [ObservableProperty] public partial int Level { get; set; }
+
+    /// <summary>Shows the level the screen reports, without sending it back.</summary>
+    internal void Show(int level)
+    {
+        _showing = true;
+        try
+        {
+            Level = level;
+        }
+        finally
+        {
+            _showing = false;
+        }
+    }
+
+    partial void OnLevelChanged(int value)
+    {
+        if (!_showing)
+            _app.SetMonitorLevel(Key, value);
+    }
+
+    // What screen readers say for the screen's row.
+    public override string ToString() => Name;
 }
 
 public sealed partial class QuickProfile(QuickPanelViewModel owner, Guid id, string name, System.Windows.Media.ImageSource preview, bool isActive) : ObservableObject
