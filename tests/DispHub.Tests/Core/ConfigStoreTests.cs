@@ -124,6 +124,40 @@ public sealed class ConfigStoreTests : IDisposable
         Assert.Equal(before, File.ReadAllText(store.ConfigPath));
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("""{"ui":null}""")]
+    [InlineData("""{"ui":42}""")]
+    [InlineData("""{"ui":{"language":5}}""")]
+    [InlineData("{")]
+    public void PeekLanguage_DamagedFile_GivesNothingAndDoesNotThrow(string json)
+    {
+        File.WriteAllText(Path.Combine(_dir.Path, "config.json"), json);
+
+        Assert.Null(ConfigStore.PeekLanguage(_dir.Path));
+    }
+
+    [Fact]
+    public void PeekLanguage_ReadsTheLanguage()
+    {
+        File.WriteAllText(Path.Combine(_dir.Path, "config.json"), """{"ui":{"language":"de"}}""");
+
+        Assert.Equal("de", ConfigStore.PeekLanguage(_dir.Path));
+    }
+
+    [Fact]
+    public void Load_NullMonitorEntries_AreDropped()
+    {
+        var store = new ConfigStore(_dir.Path);
+        File.WriteAllText(store.ConfigPath, """{"version":1,"monitors":{"m1":null,"m2":{"excluded":true}}}""");
+
+        AppConfig config = store.Load().Config;
+
+        Assert.Equal(["m2"], config.Monitors.Keys);
+        Assert.True(config.Monitors["M2"].Excluded);
+    }
+
     [Fact]
     public void Journal_RoundTrips()
     {

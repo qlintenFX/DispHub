@@ -96,7 +96,10 @@ public sealed class ConfigStore(string directory, TimeProvider? timeProvider = n
             if (!File.Exists(path))
                 return null;
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
-            return doc.RootElement.TryGetProperty("ui", out JsonElement ui) &&
+            // A damaged file can hold anything (null, a list): this runs before the backup is tried, so never throw.
+            return doc.RootElement.ValueKind == JsonValueKind.Object &&
+                   doc.RootElement.TryGetProperty("ui", out JsonElement ui) &&
+                   ui.ValueKind == JsonValueKind.Object &&
                    ui.TryGetProperty("language", out JsonElement language) &&
                    language.ValueKind == JsonValueKind.String
                 ? language.GetString()
