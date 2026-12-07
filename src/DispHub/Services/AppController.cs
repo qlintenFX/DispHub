@@ -452,7 +452,10 @@ public sealed class AppController : IDisposable
             return;
         (Config.Profiles[index], Config.Profiles[target]) = (Config.Profiles[target], Config.Profiles[index]);
         ScheduleSave();
+        // Without Pro only the first three work: moving across that line moves the shortcut and the lock too.
+        SyncHotkeys();
         ConfigChanged?.Invoke(this, EventArgs.Empty);
+        Evaluate(ChangeSource.Editor);
     }
 
     /// <summary>Sets a profile's hotkey. Returns an error message, or null on success.</summary>
