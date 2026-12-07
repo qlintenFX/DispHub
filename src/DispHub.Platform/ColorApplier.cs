@@ -399,8 +399,8 @@ public sealed class ColorApplier : IColorApplier
         if (monitor.IsHdr)
         {
             // Gamma ramps are undefined in HDR. Put back the original if we changed it before HDR was enabled.
-            if (original?.Ramp is not null && _appliedRamps.Remove(monitor.Key))
-                SetOriginalRamp(monitor, original);
+            if (original?.Ramp is not null)
+                PutOriginalRampBack(monitor, original);
             _watched.Remove(monitor.Key);
             _states[monitor.Key] = MonitorColorState.Hdr;
             return;
@@ -408,9 +408,10 @@ public sealed class ColorApplier : IColorApplier
 
         if (settings is null)
         {
-            if (original?.Ramp is not null && (!_appliedRamps.TryGetValue(monitor.Key, out GammaRamp? last) || !IsOriginal(last, original)))
-                SetOriginalRamp(monitor, original);
-            // Original colours are the user's to change: f.lux, a game or a calibration loader may do so now.
+            // A journaled ramp means ours may be on screen (also after a crash). Once the original is back, the colours
+            // are the user's to change: f.lux, a game or a calibration loader may do so now, and DispHub forgets them.
+            if (original?.Ramp is not null)
+                PutOriginalRampBack(monitor, original);
             _watched.Remove(monitor.Key);
             _states[monitor.Key] = _states.GetValueOrDefault(monitor.Key) == MonitorColorState.Unsupported
                 ? MonitorColorState.Unsupported
@@ -461,22 +462,28 @@ public sealed class ColorApplier : IColorApplier
             return;
 
         RestoreEntry? original = _journal.Monitors.GetValueOrDefault(monitor.Key);
-        int level;
         if (settings is null)
         {
             if (original?.VibranceLevel is not { } originalLevel)
                 return;
-            level = originalLevel;
+            if (vibrance.SetLevel(monitor.DeviceName, originalLevel))
+            {
+                _appliedVibrance.Remove(monitor.Key);
+                ForgetOriginal(monitor.Key, ramp: false, vibrance: true);
+            }
+            else if (_vibranceFailures.Add(monitor.Key))
+            {
+                _logger.LogWarning("{Vendor} vibrance could not be put back on {Monitor}", vibrance.Vendor, monitor.Name);
+            }
+            return;
         }
-        else
-        {
-            level = VibranceMapping.ToDriverLevel(settings.Vibrance, range);
-        }
+
+        int level = VibranceMapping.ToDriverLevel(settings.Vibrance, range);
 
         if (_appliedVibrance.TryGetValue(monitor.Key, out int applied) && applied == level)
             return;
 
-        if (settings is not null && original?.VibranceLevel is null)
+        if (original?.VibranceLevel is null)
         {
             int? current = vibrance.GetLevel(monitor.DeviceName);
             if (current is null)
@@ -535,14 +542,31 @@ public sealed class ColorApplier : IColorApplier
     private GammaRamp OriginalRamp(RestoreEntry original) =>
         RampBuilder.FitToLimits(GammaRamp.FromBase64(original.Ramp) ?? GammaRamp.Identity(), _limits);
 
-    private void SetOriginalRamp(MonitorInfo monitor, RestoreEntry original)
+    private void PutOriginalRampBack(MonitorInfo monitor, RestoreEntry original)
     {
-        GammaRamp ramp = OriginalRamp(original);
-        _backend.SetRamp(monitor.DeviceName, ramp);
-        _appliedRamps[monitor.Key] = ramp;
+        _appliedRamps.Remove(monitor.Key);
+        if (_backend.SetRamp(monitor.DeviceName, OriginalRamp(original)) == GammaResult.Failed)
+            _logger.LogWarning("Could not restore the original colours on {Display}", monitor.DeviceName);
+        else
+            ForgetOriginal(monitor.Key, ramp: true, vibrance: false);
     }
 
-    private bool IsOriginal(GammaRamp ramp, RestoreEntry original) => OriginalRamp(original).ApproximatelyEquals(ramp, 0);
+    /// <summary>The original is back on screen: DispHub no longer has anything there to undo.</summary>
+    private void ForgetOriginal(string key, bool ramp, bool vibrance)
+    {
+        if (!_journal.Monitors.TryGetValue(key, out RestoreEntry? entry))
+            return;
+        if (ramp)
+            entry.Ramp = null;
+        if (vibrance)
+            entry.VibranceLevel = null;
+        if (entry.Ramp is null && entry.VibranceLevel is null)
+            _journal.Monitors.Remove(key);
+        if (_journal.Monitors.Count > 0)
+            SaveJournal();
+        else
+            DeleteJournal();
+    }
 
     /// <summary>
     /// Puts back every journaled original. What couldn't be put back stays in the journal, so the next start still
@@ -596,20 +620,9 @@ public sealed class ColorApplier : IColorApplier
 
         _journal = left;
         if (left.Monitors.Count > 0)
-        {
             SaveJournal();
-        }
         else
-        {
-            try
-            {
-                File.Delete(_journalPath);
-            }
-            catch (IOException ex)
-            {
-                _logger.LogWarning(ex, "Could not delete the restore journal");
-            }
-        }
+            DeleteJournal();
 
         PublishStatus();
         return ok;
@@ -724,6 +737,18 @@ public sealed class ColorApplier : IColorApplier
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(ex, "Could not write the restore journal");
+        }
+    }
+
+    private void DeleteJournal()
+    {
+        try
+        {
+            File.Delete(_journalPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Could not delete the restore journal");
         }
     }
 

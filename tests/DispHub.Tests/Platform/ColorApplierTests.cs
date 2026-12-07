@@ -282,6 +282,48 @@ public sealed class ColorApplierTests : IDisposable
     }
 
     [Fact]
+    public void WhileOff_AResumeOrDisplayChangeLeavesOtherProgramsColoursAlone()
+    {
+        _backend.Ramps[Display1] = Calibrated();
+        _backend.Vibrance = new FakeVibrance { Level = 12 };
+        _applier.Start();
+        Apply(new ColorSettings(TemperatureK: 4000, Vibrance: 100));
+        WaitFor(() => _backend.SetCalls == 1 && _backend.Vibrance.Level == 63);
+        _applier.Apply(MonitorTargets.None);
+        WaitFor(() => _backend.SetCalls == 2 && _backend.Vibrance.Level == 12);
+        Assert.False(File.Exists(JournalPath));
+
+        // DispHub is off; f.lux and the graphics driver's panel set their own colours, then the PC sleeps or a
+        // monitor is plugged in.
+        GammaRamp theirs = RampBuilder.Build(new ColorSettings(TemperatureK: 5000));
+        _backend.SetFromOutside(theirs);
+        _backend.Vibrance.Level = 30;
+        _applier.Reapply();
+        _applier.RefreshDisplays();
+
+        Assert.False(SpinWait.SpinUntil(() => _backend.SetCalls > 2 || _backend.Vibrance.Level != 30, TimeSpan.FromMilliseconds(300)));
+        Assert.True(_applier.RestoreAll(Wait));
+        Assert.True(theirs.ApproximatelyEquals(_backend.Ramps[Display1], 0));
+        Assert.Equal(30, _backend.Vibrance.Level);
+    }
+
+    [Fact]
+    public void HdrComingOn_PutsTheOriginalBack()
+    {
+        _backend.Ramps[Display1] = Calibrated();
+        _applier.Start();
+        Apply(Warm);
+        WaitFor(() => _backend.SetCalls == 1);
+
+        _backend.Hdr = true;
+        _applier.RefreshDisplays();
+        WaitFor(() => _applier.Monitors[0].State == MonitorColorState.Hdr);
+
+        Assert.Equal(2, _backend.SetCalls);
+        Assert.True(Calibrated().ApproximatelyEquals(_backend.Ramps[Display1], 0));
+    }
+
+    [Fact]
     public void Targets_WithTheSameColours_AreTheSame()
     {
         var a = new MonitorTargets(new Dictionary<string, ColorSettings?> { ["x"] = Warm }, null);
