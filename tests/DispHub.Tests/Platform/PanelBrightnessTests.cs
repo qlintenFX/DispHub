@@ -25,12 +25,15 @@ public sealed class PanelBrightnessTests
     public void InstancePrefix_NothingForOtherKeys(string key) => Assert.Null(PanelBrightness.InstancePrefix(key));
 
     [Fact]
-    public void UnmatchedExternalMonitor_ReturnsNullAndFalse()
+    public void SelectInstance_NothingForAnExternalMonitor()
     {
-        var external = new MonitorInfo(@"\\?\display#del1234#5&1&0&uid1#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}", @"\\.\DISPLAY2", "Dell", false, false, false, "DEL1234");
+        // WMI lists only the laptop's own panel; a Dell monitor must never get its brightness.
+        string[] laptop = [@"DISPLAY\BOE0B33\4&1bee1015&0&UID8388688_0"];
+        string? dell = PanelBrightness.InstancePrefix(@"\\?\display#del1234#5&1&0&uid1#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}");
 
-        Assert.Null(new PanelBrightness().ReadLevel(external));
-        Assert.False(new PanelBrightness().WriteLevel(external, 50));
+        Assert.Equal(-1, PanelBrightness.SelectInstance(laptop, dell, "DEL1234"));
+        Assert.Equal(-1, PanelBrightness.SelectInstance([], dell, "DEL1234"));
+        Assert.Equal(-1, PanelBrightness.SelectInstance([null], dell, "DEL1234"));
     }
 
     [Fact]
