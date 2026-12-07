@@ -300,7 +300,19 @@ public partial class App : Application
             return open;
         WindowRendering.LargeWindowOpening();
         _windowScope = _services!.CreateScope();
-        MainWindow window = _windowScope.ServiceProvider.GetRequiredService<MainWindow>();
+        MainWindow window;
+        try
+        {
+            window = _windowScope.ServiceProvider.GetRequiredService<MainWindow>();
+        }
+        catch
+        {
+            // It never opens, so it never closes: put the graphics card back now.
+            _windowScope.Dispose();
+            _windowScope = null;
+            WindowRendering.LargeWindowClosed();
+            throw;
+        }
         window.Closed += (_, _) => OnMainWindowClosed(window);
         return _window = window;
     }
@@ -332,7 +344,16 @@ public partial class App : Application
         bool tour = false;
         viewModel.Finished += (_, wanted) => tour = wanted;
         WindowRendering.LargeWindowOpening();
-        var window = new OnboardingWindow(viewModel);
+        OnboardingWindow window;
+        try
+        {
+            window = new OnboardingWindow(viewModel);
+        }
+        catch
+        {
+            WindowRendering.LargeWindowClosed();
+            throw;
+        }
         ThemeService theme = _services!.GetRequiredService<ThemeService>();
         window.SourceInitialized += (_, _) => theme.Attach(window);
         window.Closed += (_, _) =>
