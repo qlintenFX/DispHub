@@ -215,6 +215,27 @@ public sealed class AppControllerTests : IDisposable
     }
 
     [Fact]
+    public void MovingAProfilePastTheFreeThree_MovesItsShortcutAndLockToo()
+    {
+        _app.SetTrial(DateTimeOffset.UtcNow.AddDays(3));
+        Profile extra = _app.AddProfile(new ColorSettings(Brightness: 12), "Trial look")!;
+        Assert.True(HotkeyGesture.TryParse("Ctrl+Alt+4", out HotkeyGesture fourth));
+        _app.SetProfileHotkey(extra.Id, fourth);
+        _app.SetTrial(DateTimeOffset.UtcNow.AddMinutes(-1));
+        Profile third = _app.Config.Profiles[2];
+        Assert.True(HotkeyGesture.TryParse("Ctrl+Alt+3", out HotkeyGesture thirdKeys));
+        _app.SetProfileHotkey(third.Id, thirdKeys);
+        _app.ActivateProfile(third.Id, ChangeSource.Editor);
+        Assert.Equal(third.Id, _app.Current!.ProfileId);
+
+        _app.MoveProfile(third.Id, 1);
+
+        Assert.Equal(Standard.Id, _app.Current.ProfileId);
+        Assert.Contains(fourth, _hotkeys.Registered.Values);
+        Assert.DoesNotContain(thirdKeys, _hotkeys.Registered.Values);
+    }
+
+    [Fact]
     public void FreeTier_StopsAtProfileLimit()
     {
         while (_app.AddProfile() is not null)
