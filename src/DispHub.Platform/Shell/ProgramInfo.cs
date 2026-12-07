@@ -162,19 +162,32 @@ public static class ProgramInfo
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    private static unsafe BOOL OnWindow(HWND window, LPARAM data)
+    private static BOOL OnWindow(HWND window, LPARAM data)
+    {
+        try
+        {
+            AddWindow(window, data);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Never let an exception escape into the native caller: the process would end on the spot.
+        }
+        return true;
+    }
+
+    private static unsafe void AddWindow(HWND window, LPARAM data)
     {
         if (!PInvoke.IsWindowVisible(window) || !PInvoke.GetWindow(window, GET_WINDOW_CMD.GW_OWNER).IsNull)
-            return true;
+            return;
         int style = PInvoke.GetWindowLong(window, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
         if ((style & (int)WINDOW_EX_STYLE.WS_EX_TOOLWINDOW) != 0)
-            return true;
+            return;
         int cloaked = 0;
         if (PInvoke.DwmGetWindowAttribute(window, DWMWINDOWATTRIBUTE.DWMWA_CLOAKED, &cloaked, sizeof(int)).Succeeded && cloaked != 0)
-            return true;
+            return;
         int length = PInvoke.GetWindowTextLength(window);
         if (length == 0)
-            return true;
+            return;
 
         Span<char> title = length < 512 ? stackalloc char[length + 1] : new char[length + 1];
         fixed (char* chars = title)
@@ -185,6 +198,5 @@ public static class ProgramInfo
             var list = (List<RunningProgram>)GCHandle.FromIntPtr(data).Target!;
             list.Add(new RunningProgram(path, DisplayName(path), title[..length].ToString()));
         }
-        return true;
     }
 }
