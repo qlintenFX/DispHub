@@ -1,0 +1,37 @@
+// Copyright (c) 2026 The DispHub Authors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Windows.Threading;
+using DispHub.Core.Config;
+using DispHub.Platform.Store;
+using DispHub.Services;
+using DispHub.Tests.Core;
+using DispHub.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace DispHub.Tests.App;
+
+[Collection(PreviewTests.Previews)]
+public sealed class DisplaysViewModelTests : IDisposable
+{
+    private readonly TempDirectory _dir = new();
+
+    public void Dispose() => _dir.Dispose();
+
+    [Fact]
+    public void BuyingPro_UnlocksTheDisplaysPageAtOnce() => PreviewTests.OnSta(() =>
+    {
+        var license = new FakeLicenseService(startAsPro: false);
+        using var app = new AppController(new ConfigStore(_dir.Path), new AppControllerTests.FakeColors(), license, new AppControllerTests.FakeForeground(), NullLogger<AppController>.Instance);
+        app.Start(new AppControllerTests.FakeHotkeys());
+        app.SetTrial(DateTimeOffset.UtcNow.AddMinutes(-1));
+        using var displays = new DisplaysViewModel(app, new NoUpgrade());
+        Assert.False(displays.Displays.Single().CanUseDisplayModes);
+
+        license.PurchaseProAsync(0).GetAwaiter().GetResult();
+        // The controller hears of the licence through the dispatcher.
+        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+        Assert.True(displays.Displays.Single().CanUseDisplayModes);
+    });
+}

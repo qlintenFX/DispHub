@@ -129,19 +129,4 @@ public sealed class MainWindowPagesTests : IDisposable
         }
         return counts;
     }
-
-    private sealed class NoUpgrade : IUpgradeService
-    {
-        public void ShowUpgrade(string feature)
-        {
-        }
-
-        public Task PurchaseAsync() => Task.CompletedTask;
-
-        public Task ShowTrialEndedAsync(int appSwitches, int scheduleSwitches) => Task.CompletedTask;
-
-        public Task RateAsync() => Task.CompletedTask;
-
-        public Task<bool> TipAsync(string offerToken) => Task.FromResult(false);
-    }
 }
