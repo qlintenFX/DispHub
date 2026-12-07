@@ -152,6 +152,62 @@ public sealed class ColorApplierTests : IDisposable
     }
 
     [Fact]
+    public void RestoreAll_FitsAnOriginalThatWindowsWouldRefuse()
+    {
+        // Captured while the wider range was on, and damaged since: too far from plain, and one step falls.
+        GammaRamp refused = RampBuilder.Build(new ColorSettings(TemperatureK: 1900));
+        refused.Green[100] = (ushort)(refused.Green[99] - 1);
+        Assert.False(RampLimits.Default.Accepts(refused));
+        var journal = new RestoreJournalData();
+        journal.Monitors[FakeBackend.MonitorKey] = new RestoreEntry { DeviceName = Display1, Ramp = refused.ToBase64() };
+        JsonFiles.WriteJournal(JournalPath, journal);
+        _applier.Start();
+        Apply(Warm);
+        WaitFor(() => _backend.SetCalls == 1);
+
+        Assert.True(_applier.RestoreAll(Wait));
+
+        Assert.True(RampLimits.Default.Accepts(_backend.Ramps[Display1]));
+    }
+
+    [Theory]
+    [InlineData("dimmed")]
+    [InlineData("flat")]
+    [InlineData("inverted")]
+    [InlineData("no blue")]
+    public void Apply_OverABrokenOrDimmedRamp_JournalsPlainColours(string start)
+    {
+        GammaRamp ramp = GammaRamp.Identity();
+        switch (start)
+        {
+            case "dimmed":
+                ramp = ramp.Scaled(0.6);
+                break;
+            case "flat":
+                for (int c = 0; c < 3; c++)
+                    ramp.Channel(c).Fill(0x8000);
+                break;
+            case "inverted":
+                for (int c = 0; c < 3; c++)
+                    ramp.Channel(c).Reverse();
+                break;
+            default:
+                ramp.Blue.Clear();
+                break;
+        }
+        _backend.Ramps[Display1] = ramp;
+        _applier.Start();
+
+        Apply(Warm);
+        WaitFor(() => _backend.SetCalls == 1);
+        RestoreJournalData? journal = JsonFiles.ReadJournal(JournalPath);
+        Assert.True(GammaRamp.Identity().ApproximatelyEquals(GammaRamp.FromBase64(journal!.Monitors[FakeBackend.MonitorKey].Ramp)!, 0));
+
+        Assert.True(_applier.RestoreAll(Wait));
+        Assert.True(GammaRamp.Identity().ApproximatelyEquals(_backend.Ramps[Display1], 0));
+    }
+
+    [Fact]
     public void Start_WithJournalFromCrashedSession_RestoresThoseOriginals()
     {
         var journal = new RestoreJournalData();
