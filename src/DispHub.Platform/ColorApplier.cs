@@ -509,7 +509,8 @@ public sealed class ColorApplier : IColorApplier
 
         // A broken ramp (e.g. left flat or inverted by a crashed tool) is replaced by identity, and so is a laptop's
         // idle dimming that happened to be on: restoring that later would leave the screen dark.
-        bool usable = RampLimits.Extended.Accepts(current) && current.Red[^1] > current.Red[0] && current.DimFactor() is null;
+        bool usable = RampLimits.Extended.Accepts(current) && Rises(current.Red) && Rises(current.Green) && Rises(current.Blue) &&
+            current.DimFactor() is null;
         entry.Ramp = (usable ? current : GammaRamp.Identity()).ToBase64();
         SaveJournal();
         return true;
@@ -525,15 +526,23 @@ public sealed class ColorApplier : IColorApplier
         return entry;
     }
 
+    private static bool Rises(ReadOnlySpan<ushort> channel) => channel[^1] > channel[0];
+
+    /// <summary>
+    /// The journaled original, fitted to what Windows accepts now: it may have been captured under the wider range
+    /// that is now off, or come from a damaged journal.
+    /// </summary>
+    private GammaRamp OriginalRamp(RestoreEntry original) =>
+        RampBuilder.FitToLimits(GammaRamp.FromBase64(original.Ramp) ?? GammaRamp.Identity(), _limits);
+
     private void SetOriginalRamp(MonitorInfo monitor, RestoreEntry original)
     {
-        GammaRamp ramp = GammaRamp.FromBase64(original.Ramp) ?? GammaRamp.Identity();
+        GammaRamp ramp = OriginalRamp(original);
         _backend.SetRamp(monitor.DeviceName, ramp);
         _appliedRamps[monitor.Key] = ramp;
     }
 
-    private static bool IsOriginal(GammaRamp ramp, RestoreEntry original) =>
-        GammaRamp.FromBase64(original.Ramp) is { } originalRamp && originalRamp.ApproximatelyEquals(ramp, 0);
+    private bool IsOriginal(GammaRamp ramp, RestoreEntry original) => OriginalRamp(original).ApproximatelyEquals(ramp, 0);
 
     /// <summary>
     /// Puts back every journaled original. What couldn't be put back stays in the journal, so the next start still
@@ -558,7 +567,7 @@ public sealed class ColorApplier : IColorApplier
             }
 
             bool rampBack = entry.Ramp is null || monitor.IsHdr ||
-                _backend.SetRamp(monitor.DeviceName, GammaRamp.FromBase64(entry.Ramp) ?? GammaRamp.Identity()) != GammaResult.Failed;
+                _backend.SetRamp(monitor.DeviceName, OriginalRamp(entry)) != GammaResult.Failed;
             if (!rampBack)
                 _logger.LogWarning("Could not restore the original colours on {Display}", monitor.DeviceName);
 
