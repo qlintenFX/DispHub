@@ -208,9 +208,6 @@ Deze wordt toegevoegd als nieuw profiel en meteen ingeschakeld zodat je hem kunt
   <data name="Profiles_Duplicate" xml:space="preserve">
     <value>Dupliceren</value>
   </data>
-  <data name="Profiles_FreeLimit" xml:space="preserve">
-    <value>De gratis versie bevat {0} profielen. Met Pro krijg je er onbeperkt.</value>
-  </data>
   <data name="Profiles_Gamma" xml:space="preserve">
     <value>Gamma</value>
   </data>
@@ -607,9 +604,6 @@ Je steunt er ook de ontwikkeling van DispHub mee.</value>
   <data name="Apps_Subtitle" xml:space="preserve">
     <value>Gebruik automatisch een profiel zolang een app voorop staat, en ga terug naar je gewone profiel zodra je naar een andere app gaat.</value>
   </data>
-  <data name="Apps_ProHint" xml:space="preserve">
-    <value>Profielen per app werken met DispHub Pro. Je kunt nu al apps toevoegen; ze wisselen zodra je overstapt naar Pro.</value>
-  </data>
   <data name="Apps_LastInFront" xml:space="preserve">
     <value>Laatste app voorop</value>
   </data>
@@ -639,9 +633,6 @@ Je steunt er ook de ontwikkeling van DispHub mee.</value>
   </data>
   <data name="Apps_Remove" xml:space="preserve">
     <value>Verwijderen</value>
-  </data>
-  <data name="Apps_OrderHint" xml:space="preserve">
-    <value>Als een app twee keer voorkomt, geldt de eerste regel in de lijst.</value>
   </data>
   <data name="Apps_ChooseProgram" xml:space="preserve">
     <value>Kies een programma</value>

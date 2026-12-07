@@ -241,9 +241,6 @@ Yeni bir profil olarak eklenecek ve görebilmeniz için açılacak.</value>
   <data name="Profiles_Duplicate" xml:space="preserve">
     <value>Çoğalt</value>
   </data>
-  <data name="Profiles_FreeLimit" xml:space="preserve">
-    <value>Ücretsiz sürümde {0} profil vardır. Sınırsız profil için Pro'yu alın.</value>
-  </data>
   <data name="Profiles_Gamma" xml:space="preserve">
     <value>Gama</value>
   </data>
@@ -622,9 +619,6 @@ Ayrıca DispHub'ın geliştirilmesini destekler.</value>
   <data name="Apps_Subtitle" xml:space="preserve">
     <value>Bir uygulama öndeyken otomatik olarak bir profil kullanın ve başka yere geçtiğinizde normal profilinize dönün.</value>
   </data>
-  <data name="Apps_ProHint" xml:space="preserve">
-    <value>Uygulama profilleri DispHub Pro ile çalışır. Uygulamaları şimdi ekleyebilirsiniz; yükselttiğinizde geçiş yapmaya başlarlar.</value>
-  </data>
   <data name="Apps_LastInFront" xml:space="preserve">
     <value>Öndeki son uygulama</value>
   </data>
@@ -654,9 +648,6 @@ Ayrıca DispHub'ın geliştirilmesini destekler.</value>
   </data>
   <data name="Apps_Remove" xml:space="preserve">
     <value>Kaldır</value>
-  </data>
-  <data name="Apps_OrderHint" xml:space="preserve">
-    <value>Bir uygulama iki kez görünürse listedeki ilk kural geçerli olur.</value>
   </data>
   <data name="Apps_ChooseProgram" xml:space="preserve">
     <value>Bir program seçin</value>

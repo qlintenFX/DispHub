@@ -241,9 +241,6 @@
   <data name="Profiles_Duplicate" xml:space="preserve">
     <value>複製</value>
   </data>
-  <data name="Profiles_FreeLimit" xml:space="preserve">
-    <value>無料版のプロファイルは {0} 個までです。Pro なら無制限です。</value>
-  </data>
   <data name="Profiles_Gamma" xml:space="preserve">
     <value>ガンマ</value>
   </data>
@@ -622,9 +619,6 @@ DispHub の開発の支援にもなります。</value>
   <data name="Apps_Subtitle" xml:space="preserve">
     <value>アプリが前面にある間は自動でプロファイルを使い、切り替えると通常のプロファイルに戻ります。</value>
   </data>
-  <data name="Apps_ProHint" xml:space="preserve">
-    <value>アプリのプロファイルは DispHub Pro で動作します。今アプリを追加しておけば、アップグレード時に切り替えが始まります。</value>
-  </data>
   <data name="Apps_LastInFront" xml:space="preserve">
     <value>最後に前面にあったアプリ</value>
   </data>
@@ -654,9 +648,6 @@ DispHub の開発の支援にもなります。</value>
   </data>
   <data name="Apps_Remove" xml:space="preserve">
     <value>削除</value>
-  </data>
-  <data name="Apps_OrderHint" xml:space="preserve">
-    <value>同じアプリが 2 回ある場合は、リストの最初のルールが優先されます。</value>
   </data>
   <data name="Apps_ChooseProgram" xml:space="preserve">
     <value>プログラムを選択</value>

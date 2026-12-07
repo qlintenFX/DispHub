@@ -241,9 +241,6 @@
   <data name="Profiles_Duplicate" xml:space="preserve">
     <value>复制</value>
   </data>
-  <data name="Profiles_FreeLimit" xml:space="preserve">
-    <value>免费版包含 {0} 个配置文件。获取 Pro 可无限创建。</value>
-  </data>
   <data name="Profiles_Gamma" xml:space="preserve">
     <value>伽马</value>
   </data>
@@ -622,9 +619,6 @@ Pro 为一次性购买,解锁:
   <data name="Apps_Subtitle" xml:space="preserve">
     <value>某个应用在前台时自动使用指定配置文件,切换离开后回到你的常用配置文件。</value>
   </data>
-  <data name="Apps_ProHint" xml:space="preserve">
-    <value>应用配置文件需要 DispHub Pro 才能运行。你现在就可以添加应用,升级后开始切换。</value>
-  </data>
   <data name="Apps_LastInFront" xml:space="preserve">
     <value>最近位于前台的应用</value>
   </data>
@@ -654,9 +648,6 @@ Pro 为一次性购买,解锁:
   </data>
   <data name="Apps_Remove" xml:space="preserve">
     <value>移除</value>
-  </data>
-  <data name="Apps_OrderHint" xml:space="preserve">
-    <value>如果一个应用出现两次,以列表中第一条规则为准。</value>
   </data>
   <data name="Apps_ChooseProgram" xml:space="preserve">
     <value>选择程序</value>
