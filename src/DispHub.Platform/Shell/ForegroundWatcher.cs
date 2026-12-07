@@ -121,11 +121,29 @@ public sealed unsafe class ForegroundWatcher : IForegroundWatcher
             _ui?.Post(_ => Update(PInvoke.GetForegroundWindow()), null);
     }
 
-    private static uint ProcessOf(HWND window)
+    /// <summary>
+    /// The process a window belongs to. A Store app's window is a frame that belongs to ApplicationFrameHost, with the
+    /// app's own window inside it; that one says which app it is. A minimised Store app leaves its frame empty.
+    /// </summary>
+    internal static uint ProcessOf(HWND window)
     {
-        _ = PInvoke.GetWindowThreadProcessId(window, out uint processId);
+        _ = PInvoke.GetWindowThreadProcessId(StoreAppIn(window), out uint processId);
         return processId;
     }
+
+    /// <summary>The app's own window inside a Store app's frame, or else <paramref name="window"/> itself.</summary>
+    internal static HWND StoreAppIn(HWND window)
+    {
+        Span<char> name = stackalloc char[32];
+        int length = PInvoke.GetClassName(window, name);
+        if (!name[..length].SequenceEqual(StoreAppFrame))
+            return window;
+        HWND app = PInvoke.FindWindowEx(window, HWND.Null, StoreAppWindow, null);
+        return app.IsNull ? window : app;
+    }
+
+    internal const string StoreAppFrame = "ApplicationFrameWindow";
+    internal const string StoreAppWindow = "Windows.UI.Core.CoreWindow";
 
     /// <summary>
     /// The window to look at after an event: the one in front now, not the one the event names. Events arrive late, and

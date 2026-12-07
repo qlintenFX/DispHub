@@ -187,8 +187,7 @@ public static class ProgramInfo
         Span<char> title = length < 512 ? stackalloc char[length + 1] : new char[length + 1];
         fixed (char* chars = title)
             length = PInvoke.GetWindowText(window, chars, title.Length);
-        _ = PInvoke.GetWindowThreadProcessId(window, out uint processId);
-        if (ForegroundWatcher.GetProcessPath(processId) is { } path)
+        if (ForegroundWatcher.GetProcessPath(ForegroundWatcher.ProcessOf(window)) is { } path)
         {
             var list = (List<RunningProgram>)GCHandle.FromIntPtr(data).Target!;
             list.Add(new RunningProgram(path, DisplayName(path), title[..length].ToString()));
