@@ -8,9 +8,10 @@ namespace DispHub.Tests.App;
 /// <summary>An upgrade service that shows nothing, for view models that only need one.</summary>
 internal sealed class NoUpgrade : IUpgradeService
 {
-    public void ShowUpgrade(string feature)
-    {
-    }
+    /// <summary>How often the Pro offer would have been shown.</summary>
+    public int Offers { get; private set; }
+
+    public void ShowUpgrade(string feature) => Offers++;
 
     public Task PurchaseAsync() => Task.CompletedTask;
 

@@ -24,12 +24,12 @@ public sealed partial class ProfilesViewModel : PageViewModel
     private readonly IUpgradeService _upgrade;
     private bool _mirroringSelection;
 
-    public ProfilesViewModel(AppController app, IUpgradeService upgrade)
+    public ProfilesViewModel(AppController app, IUpgradeService upgrade, ProPrice price)
         : base(Loc.Get("Nav_Profiles"), Wpf.Ui.Controls.SymbolRegular.Color24)
     {
         _app = app;
         _upgrade = upgrade;
-        Editor = new ProfileEditorViewModel(app, upgrade);
+        Editor = new ProfileEditorViewModel(app, upgrade, price);
         Events.On(h => _app.ConfigChanged += h, h => _app.ConfigChanged -= h, (_, _) => Rebuild());
         Events.On<ChangeSource>(h => _app.StateChanged += h, h => _app.StateChanged -= h, (_, _) => Refresh());
         Events.On(h => _app.PowerChanged += h, h => _app.PowerChanged -= h, (_, _) => Refresh());
@@ -80,15 +80,15 @@ public sealed partial class ProfilesViewModel : PageViewModel
             _app.ActivateProfile(value.Id, ChangeSource.Editor);
     }
 
-    /// <summary>A profile was clicked: it goes on screen if it isn't already (DispHub or profiles off, or another on).</summary>
+    /// <summary>
+    /// A profile was clicked: it goes on screen if it isn't already (DispHub or profiles off, or another on). One kept
+    /// for Pro only opens in the editor, which says so.
+    /// </summary>
     public void Pick(ProfileItemViewModel item)
     {
         ArgumentNullException.ThrowIfNull(item);
         if (item.IsLocked)
-        {
-            ShowProfileUpgrade();
             return;
-        }
         if (!_app.ProfilesOn || _app.Current?.ProfileId != item.Id)
             _app.ActivateProfile(item.Id, ChangeSource.Editor);
     }
@@ -437,7 +437,7 @@ public sealed record HdrOption(bool? On, string Name)
     public override string ToString() => Name;
 }
 
-public sealed partial class ProfileEditorViewModel(AppController app, IUpgradeService upgrade) : ObservableObject
+public sealed partial class ProfileEditorViewModel(AppController app, IUpgradeService upgrade, ProPrice price) : ObservableObject
 {
     private static readonly DisplayChoice AllDisplays = new(null, Loc.Get("Profiles_AllDisplays"));
     private Guid _profileId;
@@ -450,6 +450,15 @@ public sealed partial class ProfileEditorViewModel(AppController app, IUpgradeSe
 
     [ObservableProperty]
     public partial bool ShowDisplayPicker { get; set; }
+
+    /// <summary>Past the free profiles: it can be edited, and goes on screen once Pro is owned.</summary>
+    [ObservableProperty]
+    public partial bool IsLocked { get; set; }
+
+    public ProPrice Price => price;
+
+    [RelayCommand]
+    private Task Upgrade() => upgrade.PurchaseAsync();
 
     [ObservableProperty]
     public partial bool HasOverride { get; set; }
@@ -654,6 +663,7 @@ public sealed partial class ProfileEditorViewModel(AppController app, IUpgradeSe
             if (_profileId != profile.Id)
                 LinkCopied = false;
             _profileId = profile.Id;
+            IsLocked = !app.CanUseProfile(profile.Id);
             Name = profile.Name;
             RefreshDisplays();
             string? key = SelectedDisplay.Key;

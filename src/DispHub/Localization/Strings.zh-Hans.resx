@@ -787,6 +787,9 @@ Pro 为一次性购买,解锁:
   <data name="Profiles_NeedsPro" xml:space="preserve">
     <value>为 DispHub Pro 保留</value>
   </data>
+  <data name="Profiles_LockedHint" xml:space="preserve">
+    <value>你仍然可以编辑它。获取 Pro 后即可应用到屏幕。</value>
+  </data>
   <data name="Apps_FreeHint" xml:space="preserve">
     <value>免费版可为一个应用切换配置文件。Pro 可为每个应用切换。</value>
   </data>
