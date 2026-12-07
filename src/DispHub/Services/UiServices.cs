@@ -80,7 +80,7 @@ public sealed class UpgradeService(ILicenseService license, Func<MainWindow> mai
         MainWindow window = ShowMainWindow();
         PurchaseResult result = await license.PurchaseProAsync(new WindowInteropHelper(window).Handle);
         if (result == PurchaseResult.Failed)
-            await ShowFailedAsync(window);
+            await ShowFailedAsync();
     }
 
     public async Task<bool> TipAsync(string offerToken)
@@ -88,18 +88,19 @@ public sealed class UpgradeService(ILicenseService license, Func<MainWindow> mai
         MainWindow window = ShowMainWindow();
         PurchaseResult result = await license.TipAsync(offerToken, new WindowInteropHelper(window).Handle);
         if (result == PurchaseResult.Failed)
-            await ShowFailedAsync(window);
+            await ShowFailedAsync();
         return result == PurchaseResult.Purchased;
     }
 
-    private static async Task ShowFailedAsync(MainWindow window)
+    /// <summary>The window may have been closed to the tray while the Store answered: show the current one.</summary>
+    private async Task ShowFailedAsync()
     {
         var box = new Wpf.Ui.Controls.MessageBox
         {
             Title = Loc.Get("Upgrade_FailedTitle"),
             Content = Body(Loc.Get("Upgrade_FailedText")),
             CloseButtonText = Loc.Get("Common_OK"),
-            Owner = window,
+            Owner = ShowMainWindow(),
         };
         await box.ShowDialogAsync();
     }
