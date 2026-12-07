@@ -589,6 +589,9 @@ It also supports development of DispHub.</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>Schedules run with DispHub Pro. You can build one here and see exactly what it will do first.</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>Schedules run with DispHub Pro, so this one stops when the trial ends.</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>Only used on this PC to work out sunrise and sunset.</value>
   </data>

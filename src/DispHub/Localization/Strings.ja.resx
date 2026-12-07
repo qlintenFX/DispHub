@@ -589,6 +589,9 @@ DispHub の開発の支援にもなります。</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>スケジュールは DispHub Pro で動作します。ここで作成して、実際に何が起こるかを先に確認できます。</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>スケジュールは DispHub Pro で動作するため、体験版が終わると停止します。</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>日の出と日の入りの計算にのみ、この PC 上で使用されます。</value>
   </data>

@@ -574,6 +574,9 @@ Außerdem unterstützt du damit die Entwicklung von DispHub.</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>Zeitpläne laufen mit DispHub Pro. Hier kannst du einen erstellen und vorher genau sehen, was er tut.</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>Zeitpläne laufen mit DispHub Pro. Dieser stoppt also, wenn die Testversion endet.</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>Wird nur auf diesem PC verwendet, um Sonnenauf- und -untergang zu berechnen.</value>
   </data>

@@ -574,6 +574,9 @@ Je steunt er ook de ontwikkeling van DispHub mee.</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>Planningen werken met DispHub Pro. Je kunt hier er een maken en eerst precies zien wat hij doet.</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>Planningen werken met DispHub Pro, dus deze stopt als de proefversie afloopt.</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>Wordt alleen op deze pc gebruikt om de zonsopgang en zonsondergang te berekenen.</value>
   </data>

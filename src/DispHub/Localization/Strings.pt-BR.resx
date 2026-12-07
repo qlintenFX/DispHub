@@ -574,6 +574,9 @@ Você também apoia o desenvolvimento do DispHub.</value>
   <data name="Schedule_ProHint" xml:space="preserve">
     <value>Os agendamentos funcionam com o DispHub Pro. Aqui você pode criar um e ver antes exatamente o que ele vai fazer.</value>
   </data>
+  <data name="Schedule_TrialHint" xml:space="preserve">
+    <value>Os agendamentos funcionam com o DispHub Pro, então este vai parar quando o teste terminar.</value>
+  </data>
   <data name="Schedule_LocationHint" xml:space="preserve">
     <value>Usado apenas neste PC para calcular o nascer e o pôr do sol.</value>
   </data>

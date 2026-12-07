@@ -167,15 +167,15 @@ public sealed partial class HomeViewModel : PageViewModel
 
         Features.Clear();
         Features.Add(new HomeFeature(typeof(ProfilesViewModel), SymbolRegular.Color24, Loc.Get("Nav_Profiles"),
-            Loc.Format(config.Profiles.Count == 1 ? "Home_OneProfile" : "Home_Profiles", config.Profiles.Count), true, false));
+            Loc.Format(config.Profiles.Count == 1 ? "Home_OneProfile" : "Home_Profiles", config.Profiles.Count), true));
         int rules = config.AppRules.Count(r => r.Enabled);
         Features.Add(new HomeFeature(typeof(AppsViewModel), SymbolRegular.AppsList24, Loc.Get("Nav_Apps"),
-            rules == 0 ? Loc.Get("Home_NoApps") : Loc.Format(rules == 1 ? "Home_OneApp" : "Home_Apps", rules), rules > 0, false));
+            rules == 0 ? Loc.Get("Home_NoApps") : Loc.Format(rules == 1 ? "Home_OneApp" : "Home_Apps", rules), rules > 0));
         int displays = _app.Monitors.Count;
         Features.Add(new HomeFeature(typeof(DisplaysViewModel), SymbolRegular.Desktop24, Loc.Get("Nav_Displays"),
-            Loc.Format(displays == 1 ? "Home_OneDisplay" : "Home_Displays", displays), true, false));
+            Loc.Format(displays == 1 ? "Home_OneDisplay" : "Home_Displays", displays), true));
         Features.Add(new HomeFeature(typeof(SettingsViewModel), SymbolRegular.Settings24, Loc.Get("Nav_Settings"),
-            Loc.Get("Home_SettingsStatus"), true, false));
+            Loc.Get("Home_SettingsStatus"), true));
     }
 
     private double MinutesSinceMidnight() => _time.GetLocalNow().DateTime.TimeOfDay.TotalMinutes;
@@ -221,8 +221,7 @@ public sealed partial class HomeViewModel : PageViewModel
 
 /// <summary>A feature card on the Home page: where it stands, and the page that sets it up.</summary>
 /// <param name="IsActive">Whether it is doing something now (its status reads brighter).</param>
-/// <param name="NeedsPro">Part of Pro, which this user doesn't have: the card says so.</param>
-public sealed record HomeFeature(Type Page, SymbolRegular Icon, string Title, string Status, bool IsActive, bool NeedsPro)
+public sealed record HomeFeature(Type Page, SymbolRegular Icon, string Title, string Status, bool IsActive)
 {
     // What screen readers say for the card: its two lines, not the record's fields.
     public override string ToString() => $"{Title}, {Status}";

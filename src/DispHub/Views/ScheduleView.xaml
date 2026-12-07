@@ -32,13 +32,18 @@
     <TextBlock Style="{StaticResource PageSubtitle}" Text="{Binding StatusText}" />
 
     <ui:InfoBar
-      Title="DispHub Pro"
+      Title="{Binding ProHintTitle}"
       Margin="0,0,0,12"
       IsClosable="False"
       IsOpen="True"
-      Message="{l:Tr Schedule_ProHint}"
+      Message="{Binding ProHintText}"
       Severity="Informational"
-      Visibility="{Binding IsPro, Converter={x:Static ctl:InverseBoolToVisibilityConverter.Instance}}" />
+      Visibility="{Binding ShowProHint, Converter={StaticResource BoolToVisibility}}">
+      <ui:Button
+        Margin="0,0,0,4"
+        Command="{Binding UpgradeCommand}"
+        Content="{Binding Price.ButtonText}" />
+    </ui:InfoBar>
 
     <!-- When: like Night light in Windows Settings. -->
     <Border
