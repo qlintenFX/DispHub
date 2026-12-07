@@ -68,6 +68,26 @@ public sealed class MainWindowPagesTests : IDisposable
     });
 
     [Fact]
+    public void Home_ShowsItsProCardOnlyWhileTheNavigationHasNone() => PreviewTests.OnSta(() =>
+    {
+        var license = new FakeLicenseService(startAsPro: false);
+        using var app = new AppController(new ConfigStore(_dir.Path), new AppControllerTests.FakeColors(), license, new AppControllerTests.FakeForeground(), NullLogger<AppController>.Instance);
+        var upgrade = new NoUpgrade();
+        var price = new ProPrice(license, TimeProvider.System);
+        var home = new HomeViewModel(app, license, upgrade, price, TimeProvider.System);
+        var about = new AboutViewModel(app, license, upgrade, price);
+        using var main = new MainViewModel(
+            home, new ProfilesViewModel(app, upgrade, price), new ScheduleViewModel(app, upgrade, price, TimeProvider.System), new AppsViewModel(app, upgrade, price),
+            new DisplaysViewModel(app, upgrade), new SettingsViewModel(app, new TrialAutostart(), new ThemeService(app)), about, app, license, upgrade, price);
+
+        Assert.True(main.ShowUpgradeCard);
+        Assert.False(home.ShowProCard);
+
+        main.SetNarrow(true);
+        Assert.True(home.ShowProCard);
+    });
+
+    [Fact]
     public void Settings_DecodesThePhotosOnlyOnceShown() => PreviewTests.OnSta(() =>
     {
         using var settings = new SettingsViewModel(_app, new TrialAutostart(), new ThemeService(_app));
