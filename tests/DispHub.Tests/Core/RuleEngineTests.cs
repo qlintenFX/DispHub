@@ -168,6 +168,50 @@ public sealed class RuleEngineTests
     }
 
     [Fact]
+    public void Resolve_WithoutPro_TheScheduleWaits()
+    {
+        EnableSchedule(fadeMinutes: 0);
+
+        RuleOutput evening = Resolve(isPro: false, now: new DateTime(2026, 10, 10, 22, 0, 0, DateTimeKind.Local));
+
+        Assert.Equal(_standard.Id, evening.ProfileId);
+        Assert.Equal(TargetReason.Active, evening.Reason);
+        Assert.Null(evening.NextEvaluation);
+    }
+
+    [Fact]
+    public void Resolve_WithoutPro_ShadowBoostStaysOff()
+    {
+        _standard.Color = new ColorSettings(Gamma: 1.2, ShadowBoost: 40);
+
+        Assert.Equal(0, Resolve(isPro: false).Monitors[MonitorA].Settings!.ShadowBoost);
+        Assert.Equal(1.2, Resolve(isPro: false).Monitors[MonitorA].Settings!.Gamma);
+        Assert.Equal(40, Resolve(isPro: true).Monitors[MonitorA].Settings!.ShadowBoost);
+    }
+
+    [Theory]
+    [InlineData(TargetReason.Manual)]
+    [InlineData(TargetReason.AppRule)]
+    [InlineData(TargetReason.Schedule)]
+    public void Resolve_ExcludedMonitor_StaysAloneWhateverElseApplies(TargetReason reason)
+    {
+        _config.Monitors[MonitorB] = new MonitorConfig { Excluded = true };
+        EnableSchedule(fadeMinutes: 0);
+        _config.AppRules.Add(new AppRule { Executable = "cs2.exe", ProfileId = _gaming.Id });
+        var evening = new DateTime(2026, 10, 10, 22, 0, 0, DateTimeKind.Local);
+
+        RuleOutput output = reason switch
+        {
+            TargetReason.Manual => Resolve(manual: new ManualOverride(_gaming.Id, Resolve(now: evening).ContextKey), now: evening),
+            TargetReason.AppRule => Resolve(@"D:\cs2.exe", now: evening),
+            _ => Resolve(now: evening),
+        };
+
+        Assert.Equal(reason, output.Monitors[MonitorA].Reason);
+        Assert.Equal(new MonitorTarget(null, null, TargetReason.Excluded), output.Monitors[MonitorB]);
+    }
+
+    [Fact]
     public void Resolve_AppRuleBeatsSchedule()
     {
         EnableSchedule(fadeMinutes: 0);
