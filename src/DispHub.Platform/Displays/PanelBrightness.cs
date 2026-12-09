@@ -23,7 +23,7 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
     private const int WbemTimedOut = 0x00040004; // WBEM_S_TIMEDOUT
 
     public HardwareLevel? ReadLevel(MonitorInfo monitor) =>
-        WithInstance(monitor, "WmiMonitorBrightness", (_, instance) =>
+        WithInstance(monitor, "WmiMonitorBrightness", (_, instance, _) =>
         {
             VARIANT value = default;
             try
@@ -40,8 +40,12 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
         }, null);
 
     public bool WriteLevel(MonitorInfo monitor, int percent) =>
-        WithInstance(monitor, "WmiMonitorBrightnessMethods", (services, instance) =>
+        WithInstance(monitor, "WmiMonitorBrightnessMethods", (services, instance, screens) =>
         {
+            // The power plan's brightness is the laptop screen's: with more than one such screen, which one it sets
+            // isn't known, so each gets its own over WMI.
+            if (screens == 1 && PowerPlanBrightness.TrySet(percent))
+                return true;
             string? path = Text(instance, "__PATH");
             if (path is null)
                 return false;
@@ -208,9 +212,12 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
         return true;
     }
 
-    private delegate T InstanceAction<out T>(IWbemServices* services, IWbemClassObject* instance);
+    private delegate T InstanceAction<out T>(IWbemServices* services, IWbemClassObject* instance, int screens);
 
-    /// <summary>Runs <paramref name="action"/> on the active instance of a WMI class that belongs to this screen.</summary>
+    /// <summary>
+    /// Runs <paramref name="action"/> on the active instance of a WMI class that belongs to this screen, also telling
+    /// it how many screens have one.
+    /// </summary>
     private static T WithInstance<T>(MonitorInfo monitor, string className, InstanceAction<T> action, T fallback)
     {
         string? prefix = InstancePrefix(monitor.Key);
@@ -247,7 +254,7 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
                 names.Add(Text(instance, "InstanceName"));
             }
             int match = SelectInstance(names, prefix, monitor.EdidId);
-            return match >= 0 ? action(services, (IWbemClassObject*)instances[match]) : fallback;
+            return match >= 0 ? action(services, (IWbemClassObject*)instances[match], instances.Count) : fallback;
         }
         catch (COMException)
         {
