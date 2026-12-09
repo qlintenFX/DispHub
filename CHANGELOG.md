@@ -3,7 +3,7 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com) and
 versions follow [Semantic Versioning](https://semver.org).
 
-## [1.0.10] - 2026-12-07
+## [1.0.10] - 2026-12-09
 
 ### Added
 
@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
+- A profile's screen brightness is set every time you switch to it, also when switching back and forth.
+- A screen's brightness changed in the quick panel stays in the profile on screen when that profile sets one, so
+  switching away and back keeps it.
 - The box for adding a shared profile shows a web link as its example.
 - The quick panel's opacity setting, part of Pro, offers Pro instead of doing nothing.
 
