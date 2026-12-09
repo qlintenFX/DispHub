@@ -24,6 +24,13 @@ DestroyPhysicalMonitors
 GetVCPFeatureAndVCPFeatureReply
 SetVCPFeature
 
+// Laptop screen brightness through the power plan, as Windows' own slider sets it
+PowerGetActiveScheme
+PowerWriteACValueIndex
+PowerWriteDCValueIndex
+PowerSetActiveScheme
+LocalFree
+
 // Laptop screen brightness over WMI
 CoInitializeEx
 CoUninitialize
