@@ -39,7 +39,7 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
             }
         }, null);
 
-    public bool WriteLevel(MonitorInfo monitor, int percent) =>
+    public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting) =>
         WithInstance(monitor, "WmiMonitorBrightnessMethods", (services, instance, screens) =>
         {
             // The power plan's brightness is the laptop screen's: with more than one such screen, which one it sets

@@ -48,7 +48,7 @@ public sealed class SimulationTests
         var brightness = new SimulatedBrightness(new NoDdcCi(), _simulated);
 
         Assert.Equal(new HardwareLevel(70, 100), brightness.ReadLevel(_simulated.Info));
-        Assert.True(brightness.WriteLevel(_simulated.Info, 30));
+        Assert.True(brightness.WriteLevel(_simulated.Info, 30, () => false));
         Assert.Equal(30, brightness.ReadLevel(_simulated.Info)?.Current);
         Assert.Null(brightness.ReadLevel(Real));
     }
@@ -104,7 +104,7 @@ public sealed class SimulationTests
     {
         public HardwareLevel? ReadLevel(MonitorInfo monitor) => null;
 
-        public bool WriteLevel(MonitorInfo monitor, int percent) => false;
+        public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting) => false;
     }
 
     private sealed class FixedModes : IDisplayModeBackend

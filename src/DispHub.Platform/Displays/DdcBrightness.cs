@@ -26,7 +26,14 @@ public interface IHardwareBrightness
     /// <summary>Null when the screen doesn't answer: DDC/CI off in its menu, some docks and adapters, older laptops.</summary>
     HardwareLevel? ReadLevel(MonitorInfo monitor);
 
-    bool WriteLevel(MonitorInfo monitor, int percent);
+    /// <summary>
+    /// Sets the level and, where a screen can lose a change, checks that it arrived.
+    /// </summary>
+    /// <param name="newerWaiting">
+    /// True once another level for this screen is waiting: this one is on its way out, so it needn't be checked and a
+    /// slider being dragged stays smooth.
+    /// </param>
+    bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting);
 
     /// <summary>
     /// Calls <paramref name="changed"/> whenever a screen's level changes, also outside DispHub (brightness keys,
@@ -76,13 +83,13 @@ public sealed class HardwareBrightness : IHardwareBrightness
         return TryRead(_monitors, monitor) ?? TryRead(_panel, monitor);
     }
 
-    public bool WriteLevel(MonitorInfo monitor, int percent)
+    public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
     {
         if (_backends.TryGetValue(monitor.Key, out IHardwareBrightness? cached))
-            return cached.WriteLevel(monitor, percent);
+            return cached.WriteLevel(monitor, percent, newerWaiting);
         if (monitor.IsInternal)
-            return TryWrite(_panel, monitor, percent);
-        return TryWrite(_monitors, monitor, percent) || TryWrite(_panel, monitor, percent);
+            return TryWrite(_panel, monitor, percent, newerWaiting);
+        return TryWrite(_monitors, monitor, percent, newerWaiting) || TryWrite(_panel, monitor, percent, newerWaiting);
     }
 
     public IDisposable? WatchChanges(Action changed) => _panel.WatchChanges(changed);
@@ -100,9 +107,9 @@ public sealed class HardwareBrightness : IHardwareBrightness
         return level;
     }
 
-    private bool TryWrite(IHardwareBrightness backend, MonitorInfo monitor, int percent)
+    private bool TryWrite(IHardwareBrightness backend, MonitorInfo monitor, int percent, Func<bool> newerWaiting)
     {
-        if (!backend.WriteLevel(monitor, percent))
+        if (!backend.WriteLevel(monitor, percent, newerWaiting))
             return false;
         _backends[monitor.Key] = backend;
         return true;
@@ -110,31 +117,58 @@ public sealed class HardwareBrightness : IHardwareBrightness
 }
 
 /// <summary>
-/// Monitor brightness over DDC/CI (VCP code 0x10, luminance), as Twinkle Tray and Monitorian do it. Each call can
-/// take 50 to 200 ms, so it runs on its own thread, never on the UI or colour thread.
+/// Monitor brightness over DDC/CI (VCP code 0x10, luminance), as Twinkle Tray and Monitorian do it. Each message can
+/// take 50 to 200 ms, so it runs on its own thread, never on the UI or colour thread. <see cref="DdcConversation"/>
+/// decides what is said when.
 /// </summary>
 public sealed class DdcBrightness : IHardwareBrightness
 {
     private const byte Luminance = 0x10;
 
+    // What each monitor calls its full brightness, so that setting a level doesn't start with a question.
+    private readonly ConcurrentDictionary<string, int> _maximums = new(StringComparer.OrdinalIgnoreCase);
+
     public bool ReportsChanges(MonitorInfo monitor) => false;
 
-    public HardwareLevel? ReadLevel(MonitorInfo monitor) => WithMonitor<HardwareLevel?>(monitor.DeviceName, null, Read);
-
-    public bool WriteLevel(MonitorInfo monitor, int percent) => WithMonitor(monitor.DeviceName, false, handle =>
+    public HardwareLevel? ReadLevel(MonitorInfo monitor)
     {
-        if (Read(handle) is not { } level)
-            return false;
-        uint value = (uint)Math.Round(Math.Clamp(percent, 0, 100) * level.Maximum / 100.0);
-        return PInvoke.SetVCPFeature(handle, Luminance, value) != 0;
-    });
+        HardwareLevel? level = WithMonitor<HardwareLevel?>(monitor.DeviceName, null, handle => DdcConversation.Read(new Channel(handle)));
+        if (level is { } known)
+            _maximums[monitor.Key] = known.Maximum;
+        return level;
+    }
 
-    private static unsafe HardwareLevel? Read(HANDLE handle)
+    public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
     {
-        uint current = 0, maximum = 0;
-        if (PInvoke.GetVCPFeatureAndVCPFeatureReply(handle, Luminance, null, &current, &maximum) == 0 || maximum == 0)
+        if (!_maximums.TryGetValue(monitor.Key, out int maximum))
+        {
+            if (ReadLevel(monitor) is not { } level)
+                return false;
+            maximum = level.Maximum;
+        }
+        return WithMonitor(monitor.DeviceName, false, handle => DdcConversation.Write(new Channel(handle), percent, maximum, newerWaiting));
+    }
+
+    private sealed class Channel(HANDLE handle) : IDdcChannel
+    {
+        public unsafe HardwareLevel? Read(out bool never)
+        {
+            uint current = 0, maximum = 0;
+            if (PInvoke.GetVCPFeatureAndVCPFeatureReply(handle, Luminance, null, &current, &maximum) != 0)
+            {
+                never = false;
+                return maximum == 0 ? null : new HardwareLevel((int)current, (int)maximum);
+            }
+            int error = Marshal.GetLastPInvokeError();
+            never = error == HRESULT.ERROR_GRAPHICS_I2C_NOT_SUPPORTED.Value
+                || error == HRESULT.ERROR_GRAPHICS_I2C_DEVICE_DOES_NOT_EXIST.Value
+                || error == HRESULT.ERROR_GRAPHICS_DDCCI_VCP_NOT_SUPPORTED.Value;
             return null;
-        return new HardwareLevel((int)current, (int)maximum);
+        }
+
+        public bool Write(int value) => PInvoke.SetVCPFeature(handle, Luminance, (uint)value) != 0;
+
+        public void Pause(int milliseconds) => Thread.Sleep(milliseconds);
     }
 
     /// <summary>Runs <paramref name="action"/> on the first physical monitor behind a GDI device such as \.\DISPLAY2.</summary>

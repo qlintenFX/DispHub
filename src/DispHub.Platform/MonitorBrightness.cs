@@ -282,7 +282,7 @@ public sealed class MonitorBrightness : IMonitorBrightness
                     continue;
                 // Written even when the screen seems to be there already: what was last read may be out of date
                 // (a monitor's own buttons), and a profile switch that does nothing looks broken.
-                if (Write(key, wanted.Percent, always: true))
+                if (Write(key, wanted.Percent, always: true, wanted))
                 {
                     changed = true;
                     _applied[key] = wanted;
@@ -303,18 +303,34 @@ public sealed class MonitorBrightness : IMonitorBrightness
         return changed;
     }
 
-    /// <summary>Sets a screen's level; unless <paramref name="always"/>, only when it isn't known to be there already.</summary>
-    private bool Write(string key, int percent, bool always = false)
+    /// <summary>
+    /// Sets a screen's level; unless <paramref name="always"/>, only when it isn't known to be there already.
+    /// <paramref name="target"/> is what a profile wanted, when it was one that did.
+    /// </summary>
+    private bool Write(string key, int percent, bool always = false, LevelTarget? target = null)
     {
         if (!_devices.TryGetValue(key, out MonitorInfo? device) || (!always && _levels.GetValueOrDefault(key, -1) == percent))
             return false;
-        if (!_hardware.WriteLevel(device, percent))
+        if (!_hardware.WriteLevel(device, percent, () => IsNewerWaiting(key, percent, target)))
         {
             _logger.LogWarning("Could not set the brightness of {Device}", device.DeviceName);
             return false;
         }
         _levels[key] = percent;
         return true;
+    }
+
+    /// <summary>
+    /// Whether another level is certain to be written to the screen after this one. The same level asked for again
+    /// doesn't count, as that isn't written twice.
+    /// </summary>
+    private bool IsNewerWaiting(string key, int percent, LevelTarget? target)
+    {
+        lock (_gate)
+        {
+            return (_pendingManual.TryGetValue(key, out int manual) && manual != percent) ||
+                (target is not null && _pendingTargets is { } targets && targets.GetValueOrDefault(key) != target);
+        }
     }
 
     private bool RestoreOriginals()
