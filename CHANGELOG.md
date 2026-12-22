@@ -3,6 +3,15 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com) and
 versions follow [Semantic Versioning](https://semver.org).
 
+## [1.0.11] - 2026-12-22
+
+### Fixed
+
+- Screen brightness works on monitors that need a pause between messages, such as the MSI G27CQ4. Before, the slider
+  moved and the monitor stayed as it was.
+- The brightness sliders go back to the screen's real level when it doesn't take a change, and the one on Displays no
+  longer jumps while it's dragged.
+
 ## [1.0.10] - 2026-12-09
 
 ### Added
@@ -152,6 +161,7 @@ First release of DispHub on the Microsoft Store: free, with a week of Pro to try
   Mica or acrylic backgrounds, text size and a compact menu.
 - English, German, Spanish, French, Italian, Dutch and Brazilian Portuguese.
 
+[1.0.11]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.11
 [1.0.10]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.10
 [1.0.9]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.9
 [1.0.8]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.8
