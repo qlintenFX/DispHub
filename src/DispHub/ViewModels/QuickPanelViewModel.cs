@@ -144,12 +144,12 @@ public sealed partial class QuickPanelViewModel : ObservableObject
         {
             // Same screens: move the sliders without rebuilding them, which would drop one being dragged.
             foreach (QuickScreen screen in Screens)
-                screen.Show(levels[screen.Key]);
+                screen.Show();
             return;
         }
         Screens.Clear();
         foreach (MonitorInfo monitor in screens)
-            Screens.Add(new QuickScreen(_app, monitor.Key, screens.Count == 1 ? Loc.Get("Quick_Screen") : monitor.Name, levels[monitor.Key]));
+            Screens.Add(new QuickScreen(_app, monitor.Key, screens.Count == 1 ? Loc.Get("Quick_Screen") : monitor.Name));
         HasScreens = Screens.Count > 0;
     }
 
@@ -188,55 +188,26 @@ public sealed partial class QuickPanelViewModel : ObservableObject
 }
 
 /// <summary>A screen's own brightness: the backlight that its buttons, or the laptop's keys, change.</summary>
-public sealed partial class QuickScreen : ObservableObject
+public sealed class QuickScreen : LevelSlider
 {
-    /// <summary>How long a level just asked for has to arrive before what the screen reports shows again.</summary>
-    private const long SettleMilliseconds = 1000;
-
     private readonly AppController _app;
-    private bool _showing;
-    private int? _sent;
-    private long _sentAt;
 
-    public QuickScreen(AppController app, string key, string name, int level)
+    public QuickScreen(AppController app, string key, string name)
     {
         _app = app;
         Key = key;
         Name = name;
-        Show(level);
+        Show();
     }
 
     public string Key { get; }
     public string Name { get; }
 
-    [ObservableProperty] public partial int Level { get; set; }
+    protected override int? Reported => _app.MonitorLevels.TryGetValue(Key, out int level) ? level : null;
 
-    /// <summary>Shows the level the screen reports, without sending it back.</summary>
-    internal void Show(int level)
-    {
-        // While the slider moves, the screen still reports levels from before: they'd pull the slider back.
-        if (_sent is { } sent && level != sent && Environment.TickCount64 - _sentAt < SettleMilliseconds)
-            return;
-        _sent = null;
-        _showing = true;
-        try
-        {
-            Level = level;
-        }
-        finally
-        {
-            _showing = false;
-        }
-    }
+    protected override void Send(int level) => _app.SetScreenLevel(Key, level);
 
-    partial void OnLevelChanged(int value)
-    {
-        if (_showing)
-            return;
-        _sent = value;
-        _sentAt = Environment.TickCount64;
-        _app.SetScreenLevel(Key, value);
-    }
+    internal void Show() => ShowReported();
 
     // What screen readers say for the screen's row.
     public override string ToString() => Name;

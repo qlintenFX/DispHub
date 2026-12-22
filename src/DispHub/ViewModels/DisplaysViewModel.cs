@@ -56,7 +56,7 @@ public sealed partial class DisplaysViewModel : PageViewModel
     }
 }
 
-public sealed partial class DisplayItem : ObservableObject
+public sealed partial class DisplayItem : LevelSlider
 {
     private readonly AppController _app;
     private readonly IUpgradeService _upgrade;
@@ -119,30 +119,15 @@ public sealed partial class DisplayItem : ObservableObject
     /// <summary>The monitor's own brightness can be set over DDC/CI: the card shows its slider.</summary>
     [ObservableProperty] public partial bool HasLevel { get; set; }
 
-    [ObservableProperty] public partial int Level { get; set; }
+    protected override int? Reported => _app.MonitorLevels.TryGetValue(_key, out int level) ? level : null;
 
-    private bool _readingLevel;
+    protected override void Send(int level) => _app.SetMonitorLevel(_key, level);
 
     /// <summary>Shows the level the monitor reports (or was last set to), without sending it back.</summary>
     public void UpdateLevel()
     {
-        _readingLevel = true;
-        try
-        {
-            HasLevel = _app.MonitorLevels.TryGetValue(_key, out int level);
-            if (HasLevel)
-                Level = level;
-        }
-        finally
-        {
-            _readingLevel = false;
-        }
-    }
-
-    partial void OnLevelChanged(int value)
-    {
-        if (!_readingLevel)
-            _app.SetMonitorLevel(_key, value);
+        HasLevel = Reported is not null;
+        ShowReported();
     }
 
     public string Name { get; }
