@@ -145,6 +145,23 @@ public sealed class QuickPanelViewModelTests : IDisposable
         }
     });
 
+    [Fact]
+    public void ScreenSlider_GoesBack_WhenTheScreenNeverTakesTheLevel() => PreviewTests.OnSta(() =>
+    {
+        (QuickPanelViewModel panel, AppControllerTests.FakeBrightness brightness, AppController app) = WithBrightness();
+        using (app)
+        {
+            panel.Shown();
+            QuickScreen screen = panel.Screens[0];
+            screen.Level = 35;
+
+            screen.Settle(); // it still reports 60 once the move has had its time
+
+            Assert.Equal(60, screen.Level);
+            Assert.Equal([("m1", 35)], brightness.Sent);
+        }
+    });
+
     private (QuickPanelViewModel Panel, AppControllerTests.FakeBrightness Brightness, AppController App) WithBrightness()
     {
         var brightness = new AppControllerTests.FakeBrightness();

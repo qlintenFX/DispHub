@@ -34,4 +34,30 @@ public sealed class DisplaysViewModelTests : IDisposable
 
         Assert.True(displays.Displays.Single().CanUseDisplayModes);
     });
+
+    [Fact]
+    public void BrightnessSlider_WhileItMoves_IsNotPulledBack_AndThenShowsWhatTheMonitorHas() => PreviewTests.OnSta(() =>
+    {
+        var brightness = new AppControllerTests.FakeBrightness();
+        using var app = new AppController(new ConfigStore(_dir.Path), new AppControllerTests.FakeColors(), new FakeLicenseService(startAsPro: true), new AppControllerTests.FakeForeground(), NullLogger<AppController>.Instance, brightness: brightness);
+        app.Start(new AppControllerTests.FakeHotkeys());
+        using var displays = new DisplaysViewModel(app, new NoUpgrade());
+        DisplayItem display = displays.Displays.Single();
+        Assert.Equal(60, display.Level);
+
+        display.Level = 44;
+        display.UpdateLevel(); // the monitor still reports 60
+        Assert.Equal(44, display.Level);
+
+        display.Settle();
+        Assert.Equal(60, display.Level);
+
+        display.Level = 30;
+        brightness.Reads("m1", 30);
+        display.UpdateLevel();
+        brightness.Reads("m1", 80); // its own buttons, after the move arrived
+        display.UpdateLevel();
+        Assert.Equal(80, display.Level);
+        Assert.Equal([("m1", 44), ("m1", 30)], brightness.Sent);
+    });
 }
