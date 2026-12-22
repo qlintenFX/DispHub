@@ -202,6 +202,35 @@ public sealed class MonitorBrightnessTests : IDisposable
     }
 
     [Fact]
+    public void ALevel_IsOnlyOnItsWayOut_WhenADifferentOneIsWaiting()
+    {
+        Start();
+        using var hold = new ManualResetEventSlim(false);
+        _hardware.Hold = hold;
+        _brightness.Apply(Wants(30));
+        WaitFor(() => _hardware.Holding);
+        Func<bool> newerWaiting = _hardware.NewerWaiting!;
+        Assert.False(newerWaiting());
+
+        // The same again isn't written twice, so the first one still has to be checked.
+        _brightness.Apply(Wants(30));
+        _brightness.SetLevel(External.Key, 30);
+        Assert.False(newerWaiting());
+        _brightness.SetLevel(Laptop.Key, 50);
+        Assert.False(newerWaiting());
+
+        _brightness.Apply(Wants(45));
+        Assert.True(newerWaiting());
+        _brightness.Apply(Wants(30));
+        Assert.False(newerWaiting());
+        _brightness.SetLevel(External.Key, 40);
+        Assert.True(newerWaiting());
+
+        hold.Set();
+        WaitFor(() => ExternalLevel == 40);
+    }
+
+    [Fact]
     public void ALaptopScreen_ReportsItsChanges()
     {
         Start();
@@ -272,13 +301,18 @@ public sealed class MonitorBrightnessTests : IDisposable
         public ManualResetEventSlim? Hold { get; set; }
 
         public volatile bool Holding;
+
+        /// <summary>What the last write was told to ask before checking the level.</summary>
+        public volatile Func<bool>? NewerWaiting;
+
         private int _writes;
 
         public int Writes => Volatile.Read(ref _writes);
 
-        public bool WriteLevel(MonitorInfo monitor, int percent)
+        public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
         {
             Interlocked.Increment(ref _writes);
+            NewerWaiting = newerWaiting;
             if (Hold is { } hold)
             {
                 Holding = true;

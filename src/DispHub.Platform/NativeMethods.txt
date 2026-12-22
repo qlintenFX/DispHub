@@ -23,6 +23,9 @@ GetPhysicalMonitorsFromHMONITOR
 DestroyPhysicalMonitors
 GetVCPFeatureAndVCPFeatureReply
 SetVCPFeature
+ERROR_GRAPHICS_I2C_NOT_SUPPORTED
+ERROR_GRAPHICS_I2C_DEVICE_DOES_NOT_EXIST
+ERROR_GRAPHICS_DDCCI_VCP_NOT_SUPPORTED
 
 // Laptop screen brightness through the power plan, as Windows' own slider sets it
 PowerGetActiveScheme

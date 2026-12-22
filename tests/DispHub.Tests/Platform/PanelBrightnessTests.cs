@@ -86,8 +86,8 @@ public sealed class PanelBrightnessTests
         Assert.Equal(1, ddc.Reads);
         Assert.Equal(1, wmi.Reads);
 
-        Assert.True(hardware.WriteLevel(dgpuPanel, 60));
-        Assert.True(hardware.WriteLevel(dgpuPanel, 50));
+        Assert.True(hardware.WriteLevel(dgpuPanel, 60, () => false));
+        Assert.True(hardware.WriteLevel(dgpuPanel, 50, () => false));
         Assert.Equal(new HardwareLevel(50, 100), hardware.ReadLevel(dgpuPanel));
 
         Assert.Equal(1, ddc.Reads);
@@ -106,7 +106,7 @@ public sealed class PanelBrightnessTests
 
         Assert.Equal(new HardwareLevel(65, 100), hardware.ReadLevel(external));
         Assert.False(hardware.ReportsChanges(external));
-        Assert.True(hardware.WriteLevel(external, 40));
+        Assert.True(hardware.WriteLevel(external, 40, () => false));
 
         Assert.Equal(1, ddc.Reads);
         Assert.Equal(1, ddc.Writes);
@@ -127,7 +127,7 @@ public sealed class PanelBrightnessTests
             return _level is { } value ? new HardwareLevel(value, 100) : null;
         }
 
-        public bool WriteLevel(MonitorInfo monitor, int percent)
+        public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
         {
             Writes++;
             if (_level is null)

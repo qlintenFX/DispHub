@@ -105,10 +105,10 @@ public sealed class SimulatedBrightness(IHardwareBrightness real, SimulatedMonit
     public HardwareLevel? ReadLevel(MonitorInfo monitor) =>
         SimulatedMonitor.Is(monitor.DeviceName) ? new HardwareLevel(simulated.Level, 100) : real.ReadLevel(monitor);
 
-    public bool WriteLevel(MonitorInfo monitor, int percent)
+    public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
     {
         if (!SimulatedMonitor.Is(monitor.DeviceName))
-            return real.WriteLevel(monitor, percent);
+            return real.WriteLevel(monitor, percent, newerWaiting);
         simulated.Level = percent;
         return true;
     }
