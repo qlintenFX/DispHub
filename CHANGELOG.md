@@ -3,6 +3,17 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com) and
 versions follow [Semantic Versioning](https://semver.org).
 
+## [1.0.12] - 2026-12-23
+
+### Fixed
+
+- Screen brightness stays on the chosen level after a refresh-rate or HDR switch, even on monitors whose firmware
+  resets brightness when the display mode changes.
+- Turning off "Use DispHub on this display" hides the display's brightness slider on Displays and in the quick panel
+  and stops DispHub from changing its brightness.
+- Screen brightness recovers more reliably when a monitor's control channel gets stuck, re-checks displays that
+  didn't answer at startup or after sleep, and keeps sliders smoother while dragging.
+
 ## [1.0.11] - 2026-12-22
 
 ### Fixed
@@ -161,6 +172,7 @@ First release of DispHub on the Microsoft Store: free, with a week of Pro to try
   Mica or acrylic backgrounds, text size and a compact menu.
 - English, German, Spanish, French, Italian, Dutch and Brazilian Portuguese.
 
+[1.0.12]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.12
 [1.0.11]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.11
 [1.0.10]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.10
 [1.0.9]: https://github.com/qlintenFX/DispHub/releases/tag/v1.0.9
