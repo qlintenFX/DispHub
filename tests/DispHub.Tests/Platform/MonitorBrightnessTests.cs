@@ -29,7 +29,8 @@ public sealed class MonitorBrightnessTests : IDisposable
             NullLogger<MonitorBrightness>.Instance,
             probeRetryDelay: TimeSpan.FromMilliseconds(40),
             applyRetryDelay: TimeSpan.FromMilliseconds(40),
-            modeSettleDelay: TimeSpan.FromMilliseconds(40));
+            modeSettleDelay: TimeSpan.FromMilliseconds(40),
+            modeConfirmDelay: TimeSpan.FromMilliseconds(80));
         _brightness.OriginalsChanged += (_, originals) => _originals = originals;
     }
 
@@ -365,6 +366,26 @@ public sealed class MonitorBrightnessTests : IDisposable
     }
 
     [Fact]
+    public void OnDisplayModeChanged_SecondConfirmationPassCatchesLateHardwareReset()
+    {
+        Start();
+        _brightness.SetLevel(External.Key, 45);
+        WaitFor(() => ExternalLevel == 45);
+
+        // First read after mode switch still returns 45 (pre-reset), then the monitor finishes re-syncing and resets to 100.
+        int readsSeen = 0;
+        _hardware.OnRead = monitor =>
+        {
+            if (monitor.DeviceName == External.DeviceName && Interlocked.Increment(ref readsSeen) == 1)
+                _hardware.Levels[External.DeviceName] = 100;
+        };
+
+        _brightness.OnDisplayModeChanged();
+
+        WaitFor(() => Volatile.Read(ref readsSeen) >= 2 && ExternalLevel == 45);
+    }
+
+    [Fact]
     public void LeavingProfile_WhenRestoreFailsDuringModeSwitch_KeepsOriginalAndRetries()
     {
         Start();
@@ -425,6 +446,7 @@ public sealed class MonitorBrightnessTests : IDisposable
         public HashSet<string> Unsupported { get; } = new(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> Locked { get; } = new(StringComparer.OrdinalIgnoreCase);
         public volatile bool SkipNextVerification;
+        public Action<MonitorInfo>? OnRead;
 
         public HardwareReadResult ReadLevel(MonitorInfo monitor)
         {
@@ -435,9 +457,10 @@ public sealed class MonitorBrightnessTests : IDisposable
                 TransientReadFailures[monitor.DeviceName] = left - 1;
                 return new HardwareReadResult(null, Unsupported: false, ErrorCode: unchecked((int)0xC0262589));
             }
-            return Levels.TryGetValue(monitor.DeviceName, out int level)
-                ? new HardwareReadResult(new HardwareLevel(level, 100))
-                : new HardwareReadResult(null, Unsupported: true);
+            if (!Levels.TryGetValue(monitor.DeviceName, out int level))
+                return new HardwareReadResult(null, Unsupported: true);
+            OnRead?.Invoke(monitor);
+            return new HardwareReadResult(new HardwareLevel(level, 100));
         }
 
         public volatile Action? Watching;

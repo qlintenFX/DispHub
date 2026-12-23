@@ -71,7 +71,8 @@ public sealed class MonitorBrightness : IMonitorBrightness
     private const int MaxModeRetries = 2;
     private static readonly TimeSpan DefaultProbeRetryDelay = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan DefaultApplyRetryDelay = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan DefaultModeSettleDelay = TimeSpan.FromMilliseconds(1800);
+    private static readonly TimeSpan DefaultModeSettleDelay = TimeSpan.FromMilliseconds(2000);
+    private static readonly TimeSpan DefaultModeConfirmDelay = TimeSpan.FromMilliseconds(1800);
     private static readonly long FailureLogCooldownMs = 2000;
 
     private readonly IHardwareBrightness _hardware;
@@ -79,6 +80,7 @@ public sealed class MonitorBrightness : IMonitorBrightness
     private readonly TimeSpan _probeRetryDelay;
     private readonly TimeSpan _applyRetryDelay;
     private readonly TimeSpan _modeSettleDelay;
+    private readonly TimeSpan _modeConfirmDelay;
     private readonly Lock _gate = new();
     private readonly AutoResetEvent _wake = new(false);
     private readonly Thread _thread;
@@ -115,13 +117,14 @@ public sealed class MonitorBrightness : IMonitorBrightness
     private int _probeRetriesLeft;
     private long _nextApplyRetryAt;
     private long _nextModeCheckAt;
+    private bool _modeConfirmPending;
     private int _modeRetriesLeft;
     private IDisposable? _watch;
 
     private volatile IReadOnlyDictionary<string, int> _published = new Dictionary<string, int>();
 
     public MonitorBrightness(IHardwareBrightness hardware, ILogger<MonitorBrightness> logger)
-        : this(hardware, logger, DefaultProbeRetryDelay, DefaultApplyRetryDelay, DefaultModeSettleDelay)
+        : this(hardware, logger, DefaultProbeRetryDelay, DefaultApplyRetryDelay, DefaultModeSettleDelay, DefaultModeConfirmDelay)
     {
     }
 
@@ -130,13 +133,15 @@ public sealed class MonitorBrightness : IMonitorBrightness
         ILogger<MonitorBrightness> logger,
         TimeSpan probeRetryDelay,
         TimeSpan applyRetryDelay,
-        TimeSpan? modeSettleDelay = null)
+        TimeSpan? modeSettleDelay = null,
+        TimeSpan? modeConfirmDelay = null)
     {
         _hardware = hardware;
         _logger = logger;
         _probeRetryDelay = probeRetryDelay;
         _applyRetryDelay = applyRetryDelay;
         _modeSettleDelay = modeSettleDelay ?? DefaultModeSettleDelay;
+        _modeConfirmDelay = modeConfirmDelay ?? DefaultModeConfirmDelay;
         _thread = new Thread(Run) { IsBackground = true, Name = "DispHub monitor brightness" };
     }
 
@@ -279,6 +284,7 @@ public sealed class MonitorBrightness : IMonitorBrightness
                     _nextProbeRetryAt = 0;
                     _nextApplyRetryAt = 0;
                     _nextModeCheckAt = 0;
+                    _modeConfirmPending = false;
                 }
                 // Dispose's signal may have arrived with the restore's: stop now rather than wait for another.
                 if (stopping)
@@ -289,8 +295,10 @@ public sealed class MonitorBrightness : IMonitorBrightness
                 long now = Environment.TickCount64;
                 if (modeChanged)
                 {
-                    // DisplayPort/HDMI links blank briefly during a refresh-rate or HDR switch: check once settled.
+                    // DisplayPort/HDMI links blank briefly during a refresh-rate or HDR switch, and some monitors
+                    // reset brightness only after re-sync (~1.5–2+ s later): check once settled, then confirm once more.
                     _nextModeCheckAt = now + (long)_modeSettleDelay.TotalMilliseconds;
+                    _modeConfirmPending = true;
                     _modeRetriesLeft = MaxModeRetries;
                 }
 
@@ -655,6 +663,12 @@ public sealed class MonitorBrightness : IMonitorBrightness
         {
             _modeRetriesLeft--;
             _nextModeCheckAt = Environment.TickCount64 + (long)_applyRetryDelay.TotalMilliseconds;
+        }
+        else if (_modeConfirmPending)
+        {
+            _modeConfirmPending = false;
+            if (_devices.Keys.Any(k => !_excluded.Contains(k) && _desiredLevels.ContainsKey(k)))
+                _nextModeCheckAt = Environment.TickCount64 + (long)_modeConfirmDelay.TotalMilliseconds;
         }
         return changed;
     }
