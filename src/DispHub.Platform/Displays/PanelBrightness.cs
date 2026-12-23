@@ -22,7 +22,7 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
     private const int WaitForever = -1; // WBEM_INFINITE
     private const int WbemTimedOut = 0x00040004; // WBEM_S_TIMEDOUT
 
-    public HardwareLevel? ReadLevel(MonitorInfo monitor) =>
+    public HardwareReadResult ReadLevel(MonitorInfo monitor) =>
         WithInstance(monitor, "WmiMonitorBrightness", (_, instance, _) =>
         {
             VARIANT value = default;
@@ -30,44 +30,45 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
             {
                 instance->Get("CurrentBrightness", 0, ref value);
                 return value.Anonymous.Anonymous.vt == VARENUM.VT_UI1
-                    ? new HardwareLevel(value.Anonymous.Anonymous.Anonymous.bVal, 100)
-                    : (HardwareLevel?)null;
+                    ? new HardwareReadResult(new HardwareLevel(value.Anonymous.Anonymous.Anonymous.bVal, 100))
+                    : new HardwareReadResult(null);
             }
             finally
             {
                 PInvoke.VariantClear(ref value);
             }
-        }, null);
+        }, new HardwareReadResult(null, Unsupported: true));
 
-    public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting) =>
+    public HardwareWriteResult WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting) =>
         WithInstance(monitor, "WmiMonitorBrightnessMethods", (services, instance, screens) =>
         {
+            int clamped = Math.Clamp(percent, 0, 100);
             // The power plan's brightness is the laptop screen's: with more than one such screen, which one it sets
             // isn't known, so each gets its own over WMI.
-            if (screens == 1 && PowerPlanBrightness.TrySet(percent))
-                return true;
+            if (screens == 1 && PowerPlanBrightness.TrySet(clamped))
+                return new HardwareWriteResult(Succeeded: true, ActualPercent: clamped);
             string? path = Text(instance, "__PATH");
             if (path is null)
-                return false;
+                return new HardwareWriteResult(Succeeded: false);
             IWbemClassObject* methods = null, inputs = null, call = null;
             try
             {
                 using (var name = new Bstr("WmiMonitorBrightnessMethods"))
                     services->GetObject(name, 0, null, &methods, null);
                 if (methods == null)
-                    return false;
+                    return new HardwareWriteResult(Succeeded: false);
                 methods->GetMethod("WmiSetBrightness", 0, &inputs, null);
                 if (inputs == null)
-                    return false;
+                    return new HardwareWriteResult(Succeeded: false);
                 inputs->SpawnInstance(0, &call);
                 if (call == null)
-                    return false;
+                    return new HardwareWriteResult(Succeeded: false);
                 Put(call, "Timeout", Number(VARENUM.VT_I4, 0));
-                Put(call, "Brightness", Number(VARENUM.VT_UI1, Math.Clamp(percent, 0, 100)));
+                Put(call, "Brightness", Number(VARENUM.VT_UI1, clamped));
                 using var target = new Bstr(path);
                 using var method = new Bstr("WmiSetBrightness");
                 services->ExecMethod(target, method, 0, null, call, null, null);
-                return true;
+                return new HardwareWriteResult(Succeeded: true, ActualPercent: clamped);
             }
             finally
             {
@@ -75,7 +76,7 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
                 Release(inputs);
                 Release(methods);
             }
-        }, false);
+        }, new HardwareWriteResult(Succeeded: false));
 
     /// <summary>
     /// The start of a screen's WMI instance name, from its monitor device path:
@@ -206,6 +207,8 @@ internal sealed unsafe class PanelBrightness : IHardwareBrightness
             return false;
         using (var space = new Bstr(@"ROOT\WMI"))
             (*locator)->ConnectServer(space, default, default, default, 0, default, null, services);
+        if (*services == null)
+            return false;
         PInvoke.CoSetProxyBlanket(
             (IUnknown*)*services, AuthnWinNT, AuthzNone, default, RPC_C_AUTHN_LEVEL.RPC_C_AUTHN_LEVEL_CALL,
             RPC_C_IMP_LEVEL.RPC_C_IMP_LEVEL_IMPERSONATE, null, EOLE_AUTHENTICATION_CAPABILITIES.EOAC_NONE).ThrowOnFailure();

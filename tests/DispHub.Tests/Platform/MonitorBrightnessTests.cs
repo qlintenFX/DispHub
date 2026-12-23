@@ -24,7 +24,13 @@ public sealed class MonitorBrightnessTests : IDisposable
     {
         _hardware.Levels[External.DeviceName] = 60;
         _hardware.Levels[Laptop.DeviceName] = 80;
-        _brightness = new MonitorBrightness(_hardware, NullLogger<MonitorBrightness>.Instance);
+        _brightness = new MonitorBrightness(
+            _hardware,
+            NullLogger<MonitorBrightness>.Instance,
+            probeRetryDelay: TimeSpan.FromMilliseconds(40),
+            applyRetryDelay: TimeSpan.FromMilliseconds(40),
+            modeSettleDelay: TimeSpan.FromMilliseconds(40),
+            modeConfirmDelay: TimeSpan.FromMilliseconds(80));
         _brightness.OriginalsChanged += (_, originals) => _originals = originals;
     }
 
@@ -265,6 +271,154 @@ public sealed class MonitorBrightnessTests : IDisposable
     }
 
     [Fact]
+    public void Refresh_MonitorThatFailsTransientlyAtStartup_IsDiscoveredOnRetryAndGetsProfileTarget()
+    {
+        _hardware.TransientReadFailures[External.DeviceName] = 1;
+        _brightness.Start(new Dictionary<string, int>());
+        _brightness.Apply(Wants(35));
+        _brightness.Refresh([External]);
+
+        WaitFor(() => _brightness.Levels.TryGetValue(External.Key, out int level) && level == 35);
+        Assert.Equal(35, ExternalLevel);
+    }
+
+    [Fact]
+    public void OnResumed_RediscoversMonitorThatWasUnavailableAndRetriesFailedTarget()
+    {
+        _hardware.Unsupported.Add(External.DeviceName);
+        _brightness.Start(new Dictionary<string, int>());
+        _brightness.Apply(Wants(42));
+        _brightness.Refresh([External, Laptop]);
+        WaitFor(() => _brightness.Levels.ContainsKey(Laptop.Key));
+        Assert.False(_brightness.Levels.ContainsKey(External.Key));
+
+        // After wake, the external monitor answers again.
+        _hardware.Unsupported.Remove(External.DeviceName);
+        _brightness.OnResumed();
+
+        WaitFor(() => _brightness.Levels.TryGetValue(External.Key, out int level) && level == 42);
+        Assert.Equal(42, ExternalLevel);
+    }
+
+    [Fact]
+    public void FailedProfileTarget_RetriesAutomaticallyAndLandsOnceMonitorRecovers()
+    {
+        Start();
+        _hardware.TransientWriteFailures[External.DeviceName] = 1;
+
+        _brightness.Apply(Wants(25));
+
+        WaitFor(() => ExternalLevel == 25 && _brightness.Levels[External.Key] == 25);
+    }
+
+    [Fact]
+    public void UnverifiedIntermediateProfileWrite_DoesNotBlockWritingTheOriginalLevelBack()
+    {
+        Start();
+        _brightness.Apply(Wants(16));
+        WaitFor(() => ExternalLevel == 16);
+
+        // Simulate a drag 16 -> 50 (skipped verification because newer is waiting) -> back to 16.
+        _hardware.SkipNextVerification = true;
+        _brightness.Apply(Wants(50));
+        WaitFor(() => _brightness.Levels[External.Key] == 50);
+
+        _brightness.Apply(Wants(16));
+        WaitFor(() => ExternalLevel == 16 && _brightness.Levels[External.Key] == 16);
+    }
+
+    [Fact]
+    public void WriteRejectedByLockedMonitor_PublishesActualLevelAndRaisesWriteFinished()
+    {
+        Start();
+        _hardware.Locked.Add(External.DeviceName);
+        _hardware.Levels[External.DeviceName] = 16;
+        _brightness.Reread();
+        WaitFor(() => _brightness.Levels[External.Key] == 16);
+
+        string? finishedKey = null;
+        _brightness.WriteFinished += (_, key) => finishedKey = key;
+
+        _brightness.SetLevel(External.Key, 90);
+
+        WaitFor(() => finishedKey == External.Key);
+        Assert.Equal(16, _brightness.Levels[External.Key]);
+    }
+
+    [Fact]
+    public void OnDisplayModeChanged_RestoresProfileAndManualBrightnessAfterRefreshRateSwitch()
+    {
+        Start();
+        _brightness.Apply(Wants(0));
+        WaitFor(() => ExternalLevel == 0);
+
+        // Refresh-rate switch resets the monitor back to 100%.
+        _hardware.Levels[External.DeviceName] = 100;
+        _brightness.OnDisplayModeChanged();
+        WaitFor(() => ExternalLevel == 0);
+
+        // Same for a level chosen by hand on Displays / Quick Panel.
+        _brightness.SetLevel(External.Key, 45);
+        WaitFor(() => ExternalLevel == 45);
+        _hardware.Levels[External.DeviceName] = 100;
+        _brightness.OnDisplayModeChanged();
+        WaitFor(() => ExternalLevel == 45);
+    }
+
+    [Fact]
+    public void OnDisplayModeChanged_SecondConfirmationPassCatchesLateHardwareReset()
+    {
+        Start();
+        _brightness.SetLevel(External.Key, 45);
+        WaitFor(() => ExternalLevel == 45);
+
+        // First read after mode switch still returns 45 (pre-reset), then the monitor finishes re-syncing and resets to 100.
+        int readsSeen = 0;
+        _hardware.OnRead = monitor =>
+        {
+            if (monitor.DeviceName == External.DeviceName && Interlocked.Increment(ref readsSeen) == 1)
+                _hardware.Levels[External.DeviceName] = 100;
+        };
+
+        _brightness.OnDisplayModeChanged();
+
+        WaitFor(() => Volatile.Read(ref readsSeen) >= 2 && ExternalLevel == 45);
+    }
+
+    [Fact]
+    public void LeavingProfile_WhenRestoreFailsDuringModeSwitch_KeepsOriginalAndRetries()
+    {
+        Start();
+        _brightness.Apply(Wants(0));
+        WaitFor(() => ExternalLevel == 0);
+
+        // Monitor blanks during concurrent refresh-rate switch, so the first restore fails.
+        _hardware.TransientWriteFailures[External.DeviceName] = 1;
+        _brightness.Apply(Wants(null));
+
+        WaitFor(() => ExternalLevel == 60);
+        WaitFor(() => _originals is { Count: 0 });
+    }
+
+    [Fact]
+    public void ExcludedMonitor_IsLeftAloneOnManualSetAndModeSwitch()
+    {
+        Start();
+        _brightness.SetLevel(External.Key, 45);
+        WaitFor(() => ExternalLevel == 45);
+
+        _brightness.Apply(Wants(null), excluded: new HashSet<string>(StringComparer.OrdinalIgnoreCase) { External.Key });
+        _brightness.SetLevel(External.Key, 90);
+        _hardware.Levels[External.DeviceName] = 80;
+        _brightness.OnDisplayModeChanged();
+#pragma warning disable S2925 // Verifies excluded monitor is never written to after mode settle delay.
+        Thread.Sleep(150);
+#pragma warning restore S2925
+
+        Assert.Equal(80, ExternalLevel);
+    }
+
+    [Fact]
     public void Requests_AfterDispose_AreIgnored()
     {
         Start();
@@ -287,9 +441,27 @@ public sealed class MonitorBrightnessTests : IDisposable
     private sealed class FakeHardware : IHardwareBrightness
     {
         public ConcurrentDictionary<string, int> Levels { get; } = new();
+        public ConcurrentDictionary<string, int> TransientReadFailures { get; } = new();
+        public ConcurrentDictionary<string, int> TransientWriteFailures { get; } = new();
+        public HashSet<string> Unsupported { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> Locked { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public volatile bool SkipNextVerification;
+        public Action<MonitorInfo>? OnRead;
 
-        public HardwareLevel? ReadLevel(MonitorInfo monitor) =>
-            Levels.TryGetValue(monitor.DeviceName, out int level) ? new HardwareLevel(level, 100) : null;
+        public HardwareReadResult ReadLevel(MonitorInfo monitor)
+        {
+            if (Unsupported.Contains(monitor.DeviceName))
+                return new HardwareReadResult(null, Unsupported: true);
+            if (TransientReadFailures.TryGetValue(monitor.DeviceName, out int left) && left > 0)
+            {
+                TransientReadFailures[monitor.DeviceName] = left - 1;
+                return new HardwareReadResult(null, Unsupported: false, ErrorCode: unchecked((int)0xC0262589));
+            }
+            if (!Levels.TryGetValue(monitor.DeviceName, out int level))
+                return new HardwareReadResult(null, Unsupported: true);
+            OnRead?.Invoke(monitor);
+            return new HardwareReadResult(new HardwareLevel(level, 100));
+        }
 
         public volatile Action? Watching;
 
@@ -309,7 +481,7 @@ public sealed class MonitorBrightnessTests : IDisposable
 
         public int Writes => Volatile.Read(ref _writes);
 
-        public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
+        public HardwareWriteResult WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
         {
             Interlocked.Increment(ref _writes);
             NewerWaiting = newerWaiting;
@@ -318,10 +490,19 @@ public sealed class MonitorBrightnessTests : IDisposable
                 Holding = true;
                 hold.Wait();
             }
-            if (!Levels.ContainsKey(monitor.DeviceName))
-                return false;
+            if (!Levels.TryGetValue(monitor.DeviceName, out int current))
+                return new HardwareWriteResult(Succeeded: false);
+            if (TransientWriteFailures.TryGetValue(monitor.DeviceName, out int left) && left > 0)
+            {
+                TransientWriteFailures[monitor.DeviceName] = left - 1;
+                return new HardwareWriteResult(Succeeded: false, ActualPercent: current, ErrorCode: unchecked((int)0xC0262582));
+            }
+            if (Locked.Contains(monitor.DeviceName))
+                return new HardwareWriteResult(Succeeded: false, ActualPercent: current);
+            bool skipped = SkipNextVerification;
+            SkipNextVerification = false;
             Levels[monitor.DeviceName] = percent;
-            return true;
+            return new HardwareWriteResult(Succeeded: true, SkippedVerification: skipped, ActualPercent: skipped ? null : percent);
         }
 
         public IDisposable? WatchChanges(Action changed)

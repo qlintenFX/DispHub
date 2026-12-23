@@ -81,14 +81,14 @@ public sealed class PanelBrightnessTests
         var wmi = new CountingBackend(level: 74, reportsChanges: true);
         var hardware = new HardwareBrightness(ddc, wmi);
 
-        Assert.Equal(new HardwareLevel(74, 100), hardware.ReadLevel(dgpuPanel));
+        Assert.Equal(new HardwareLevel(74, 100), hardware.ReadLevel(dgpuPanel).Level);
         Assert.True(hardware.ReportsChanges(dgpuPanel));
         Assert.Equal(1, ddc.Reads);
         Assert.Equal(1, wmi.Reads);
 
-        Assert.True(hardware.WriteLevel(dgpuPanel, 60, () => false));
-        Assert.True(hardware.WriteLevel(dgpuPanel, 50, () => false));
-        Assert.Equal(new HardwareLevel(50, 100), hardware.ReadLevel(dgpuPanel));
+        Assert.True(hardware.WriteLevel(dgpuPanel, 60, () => false).Succeeded);
+        Assert.True(hardware.WriteLevel(dgpuPanel, 50, () => false).Succeeded);
+        Assert.Equal(new HardwareLevel(50, 100), hardware.ReadLevel(dgpuPanel).Level);
 
         Assert.Equal(1, ddc.Reads);
         Assert.Equal(0, ddc.Writes);
@@ -104,9 +104,9 @@ public sealed class PanelBrightnessTests
         var wmi = new CountingBackend(level: 80, reportsChanges: true);
         var hardware = new HardwareBrightness(ddc, wmi);
 
-        Assert.Equal(new HardwareLevel(65, 100), hardware.ReadLevel(external));
+        Assert.Equal(new HardwareLevel(65, 100), hardware.ReadLevel(external).Level);
         Assert.False(hardware.ReportsChanges(external));
-        Assert.True(hardware.WriteLevel(external, 40, () => false));
+        Assert.True(hardware.WriteLevel(external, 40, () => false).Succeeded);
 
         Assert.Equal(1, ddc.Reads);
         Assert.Equal(1, ddc.Writes);
@@ -121,19 +121,21 @@ public sealed class PanelBrightnessTests
         public int Reads { get; private set; }
         public int Writes { get; private set; }
 
-        public HardwareLevel? ReadLevel(MonitorInfo monitor)
+        public HardwareReadResult ReadLevel(MonitorInfo monitor)
         {
             Reads++;
-            return _level is { } value ? new HardwareLevel(value, 100) : null;
+            return _level is { } value
+                ? new HardwareReadResult(new HardwareLevel(value, 100))
+                : new HardwareReadResult(null, Unsupported: true);
         }
 
-        public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
+        public HardwareWriteResult WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
         {
             Writes++;
             if (_level is null)
-                return false;
+                return new HardwareWriteResult(Succeeded: false);
             _level = percent;
-            return true;
+            return new HardwareWriteResult(Succeeded: true, ActualPercent: percent);
         }
 
         public bool ReportsChanges(MonitorInfo monitor) => reportsChanges;

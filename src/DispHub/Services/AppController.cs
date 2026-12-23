@@ -99,6 +99,7 @@ public sealed class AppController : IDisposable
         if (_brightness is not null)
         {
             _brightness.Changed += (_, _) => _dispatcher.BeginInvoke(() => MonitorLevelsChanged?.Invoke(this, EventArgs.Empty));
+            _brightness.WriteFinished += (_, key) => _dispatcher.BeginInvoke(() => MonitorWriteFinished?.Invoke(this, key));
             _brightness.OriginalsChanged += (_, originals) => _dispatcher.BeginInvoke(() => KeepOriginalLevels(originals));
         }
         if (_modes is not null)
@@ -108,6 +109,12 @@ public sealed class AppController : IDisposable
             {
                 _colors.RefreshDisplays();
                 ModeAbilitiesChanged?.Invoke(this, EventArgs.Empty);
+            });
+            _modes.ModeSwitched += (_, _) => _dispatcher.BeginInvoke(() =>
+            {
+                _colors.RefreshDisplays();
+                _brightness?.OnDisplayModeChanged();
+                DisplayModeChanged?.Invoke(this, EventArgs.Empty);
             });
             _modes.OriginalsChanged += (_, originals) => _dispatcher.BeginInvoke(() => KeepOriginalModes(originals));
         }
@@ -204,19 +211,35 @@ public sealed class AppController : IDisposable
     /// <summary>External monitors' own brightness changed or became known (on the UI thread).</summary>
     public event EventHandler? MonitorLevelsChanged;
 
+    /// <summary>A brightness write for a display finished (succeeded or failed) with no newer level waiting (on the UI thread).</summary>
+    public event EventHandler<string>? MonitorWriteFinished;
+
     /// <summary>External monitors whose own brightness can be set (DDC/CI), by monitor key, in percent.</summary>
     public IReadOnlyDictionary<string, int> MonitorLevels => _brightness?.Levels ?? new Dictionary<string, int>();
 
-    /// <summary>Sets a monitor's own brightness now, as its buttons would.</summary>
-    public void SetMonitorLevel(string monitorKey, int percent) => _brightness?.SetLevel(monitorKey, percent);
+    /// <summary>A display's refresh rate, resolution or HDR changed (on the UI thread).</summary>
+    public event EventHandler? DisplayModeChanged;
+
+    /// <summary>True when the user toggled "DispHub leaves this display alone" for <paramref name="monitorKey"/>.</summary>
+    public bool IsMonitorExcluded(string monitorKey) =>
+        Config.Monitors.TryGetValue(monitorKey, out MonitorConfig? config) && config.Excluded;
+
+    /// <summary>Sets a monitor's own brightness now, as its buttons would; ignored while the display is excluded.</summary>
+    public void SetMonitorLevel(string monitorKey, int percent)
+    {
+        if (!IsMonitorExcluded(monitorKey))
+            _brightness?.SetLevel(monitorKey, percent);
+    }
 
     /// <summary>
     /// The quick panel's screen slider. When the profile on screen sets this screen's brightness, the profile keeps
     /// the new level, as the panel's other sliders adjust it; otherwise it's a change by hand, as the screen's buttons
-    /// would make.
+    /// would make. Ignored while the display is excluded.
     /// </summary>
     public void SetScreenLevel(string monitorKey, int percent)
     {
+        if (IsMonitorExcluded(monitorKey))
+            return;
         if (Current is { } current && current.ProfileId is { } id &&
             current.Monitors.GetValueOrDefault(monitorKey) is { } target && target.ProfileId == id &&
             ProfileLevel(target) is not null)
@@ -554,7 +577,12 @@ public sealed class AppController : IDisposable
         Evaluate(ChangeSource.Editor);
     }
 
-    public void OnDisplayChanged() => _colors.RefreshDisplays();
+    public void OnDisplayChanged()
+    {
+        _colors.RefreshDisplays();
+        _brightness?.OnDisplayModeChanged();
+        DisplayModeChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     internal void OnForegroundChanged()
     {
@@ -602,7 +630,11 @@ public sealed class AppController : IDisposable
         MonitorsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void OnResumed() => _colors.Reapply();
+    public void OnResumed()
+    {
+        _colors.Reapply();
+        _brightness?.OnResumed();
+    }
 
     /// <summary>The clock or the time zone changed: the schedule's next change is at a different moment now.</summary>
     public void OnTimeChanged() => Evaluate(ChangeSource.Automation);
@@ -714,7 +746,7 @@ public sealed class AppController : IDisposable
         foreach ((string key, MonitorTarget target) in output.Monitors)
             targets[key] = target.Settings;
         _colors.Apply(new MonitorTargets(targets, DefaultTarget(output)));
-        _brightness?.Apply(MonitorLevelTargets(output));
+        _brightness?.Apply(MonitorLevelTargets(output), ExcludedMonitorKeys());
         _modes?.Apply(ModeTargets(output), byHand: source != ChangeSource.Automation);
 
         bool profileChanged = Current?.ProfileId != output.ProfileId || Current?.Reason != output.Reason;
@@ -726,6 +758,10 @@ public sealed class AppController : IDisposable
         if (profileChanged || source is ChangeSource.Startup or ChangeSource.Hotkey or ChangeSource.Tray)
             StateChanged?.Invoke(this, source);
     }
+
+    /// <summary>Displays the user told DispHub to leave alone.</summary>
+    private HashSet<string> ExcludedMonitorKeys() =>
+        Config.Monitors.Where(m => m.Value.Excluded).Select(m => m.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The own brightness each monitor's profile asks for (Pro), or null to leave or put back the usual level.</summary>
     private Dictionary<string, LevelTarget?> MonitorLevelTargets(RuleOutput output)
