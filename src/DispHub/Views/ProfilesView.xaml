@@ -517,6 +517,7 @@
               Grid.Column="2"
               AutomationProperties.Name="{l:Tr Profiles_MonitorBrightness}"
               IsEnabled="{Binding CanUseMonitorBrightness}"
+              IsMoveToPointEnabled="True"
               IsSnapToTickEnabled="True"
               Maximum="100"
               Minimum="0"

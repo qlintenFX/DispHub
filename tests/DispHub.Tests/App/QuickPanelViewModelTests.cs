@@ -162,6 +162,40 @@ public sealed class QuickPanelViewModelTests : IDisposable
         }
     });
 
+    [Fact]
+    public void ExcludedDisplay_IsHiddenFromQuickPanelScreens() => PreviewTests.OnSta(() =>
+    {
+        (QuickPanelViewModel panel, _, AppController app) = WithBrightness();
+        using (app)
+        {
+            panel.Shown();
+            Assert.Single(panel.Screens);
+
+            app.Config.Monitors["m1"] = new DispHub.Core.Model.MonitorConfig { Name = "Test", Excluded = true };
+            app.SettingsChanged();
+
+            Assert.Empty(panel.Screens);
+            Assert.False(panel.HasScreens);
+        }
+    });
+
+    [Fact]
+    public void ScreenSlider_EditingProfileBrightness_KeepsProfileTilesInPlace() => PreviewTests.OnSta(() =>
+    {
+        (QuickPanelViewModel panel, _, AppController app) = WithBrightness();
+        using (app)
+        {
+            Guid standard = app.Config.Profiles[0].Id;
+            app.SetProfileMonitorBrightness(standard, 40);
+            panel.Shown();
+            QuickProfile firstTile = panel.Profiles[0];
+
+            panel.Screens[0].Level = 75;
+
+            Assert.Same(firstTile, panel.Profiles[0]);
+        }
+    });
+
     private (QuickPanelViewModel Panel, AppControllerTests.FakeBrightness Brightness, AppController App) WithBrightness()
     {
         var brightness = new AppControllerTests.FakeBrightness();

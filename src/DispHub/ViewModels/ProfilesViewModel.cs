@@ -365,6 +365,8 @@ public sealed partial class AddTileViewModel : ObservableObject
 
 public sealed partial class ProfileItemViewModel(Profile profile) : ObservableObject
 {
+    private ColorSettings _previewColor = profile.Color;
+
     public Guid Id { get; } = profile.Id;
 
     [ObservableProperty]
@@ -400,7 +402,11 @@ public sealed partial class ProfileItemViewModel(Profile profile) : ObservableOb
         IsActive = isActive;
         IsLocked = isLocked;
         Summary = isLocked ? Loc.Get("Profiles_NeedsPro") : Describe(source.Color);
-        Preview = Controls.ColorPreview.Render(source.Color);
+        if (source.Color != _previewColor)
+        {
+            _previewColor = source.Color;
+            Preview = Controls.ColorPreview.Render(source.Color);
+        }
     }
 
     public static string Describe(ColorSettings c)
@@ -605,11 +611,12 @@ public sealed partial class ProfileEditorViewModel(AppController app, IUpgradeSe
 
     private void LoadHardware(Profile profile)
     {
-        HasMonitorLevel = app.MonitorLevels.Count > 0;
+        HasMonitorLevel = profile.MonitorBrightness is not null || app.MonitorLevels.Keys.Any(k => !app.IsMonitorExcluded(k));
         CanUseMonitorBrightness = app.Features.MonitorBrightnessInProfiles;
         SetsMonitorBrightness = profile.MonitorBrightness is not null;
         // Turned on, the slider starts from where the monitor is now.
-        MonitorBrightness = profile.MonitorBrightness ?? app.MonitorLevels.Values.DefaultIfEmpty(70).First();
+        MonitorBrightness = profile.MonitorBrightness
+            ?? app.MonitorLevels.Where(kv => !app.IsMonitorExcluded(kv.Key)).Select(kv => kv.Value).DefaultIfEmpty(70).First();
 
         var rates = app.ModeAbilities.Values.Select(a => a.RefreshRates).Where(r => r.Count > 1).ToList();
         HasRefreshChoice = rates.Count > 0;
