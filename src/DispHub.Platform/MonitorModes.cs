@@ -34,6 +34,9 @@ public interface IMonitorModes : IDisposable
     /// <summary>Raised on the worker thread when <see cref="Abilities"/> changes.</summary>
     event EventHandler? Changed;
 
+    /// <summary>Raised on the worker thread after a display's refresh rate or HDR actually switched.</summary>
+    event EventHandler? ModeSwitched;
+
     /// <summary>Starts the worker, knowing the modes to put back that an earlier session left changed.</summary>
     void Start(IReadOnlyDictionary<string, SavedMode> originals);
 
@@ -106,6 +109,7 @@ public sealed class MonitorModes : IMonitorModes
 
     public event EventHandler<IReadOnlyDictionary<string, SavedMode>>? OriginalsChanged;
     public event EventHandler? Changed;
+    public event EventHandler? ModeSwitched;
 
     public void Start(IReadOnlyDictionary<string, SavedMode> originals)
     {
@@ -276,6 +280,7 @@ public sealed class MonitorModes : IMonitorModes
         _applied = targets;
         bool originalsChanged = false;
         bool abilitiesChanged = false;
+        bool modeSwitched = false;
         foreach ((string key, MonitorInfo monitor) in _monitors)
         {
             ModeTarget target = targets.GetValueOrDefault(key);
@@ -307,17 +312,18 @@ public sealed class MonitorModes : IMonitorModes
                 Measure(monitor);
                 abilities = _abilities.GetValueOrDefault(key) ?? abilities;
                 abilitiesChanged = true;
+                modeSwitched = true;
             }
 
             if (RefreshRates.Pick(abilities.RefreshRates, target.Refresh) is { } hz)
             {
-                SetRefresh(monitor, hz);
+                modeSwitched |= SetRefresh(monitor, hz, out _);
             }
             else if (saved.RefreshHz is { } was && saved.Hdr is null)
             {
                 // While HDR is held the rate it moved stays as it is; it comes back together with HDR.
                 saved = saved with { RefreshHz = null };
-                SetRefresh(monitor, was);
+                modeSwitched |= SetRefresh(monitor, was, out _);
             }
 
             if (saved != before)
@@ -333,6 +339,8 @@ public sealed class MonitorModes : IMonitorModes
             OriginalsChanged?.Invoke(this, new Dictionary<string, SavedMode>(_originals, StringComparer.OrdinalIgnoreCase));
         if (abilitiesChanged)
             Publish();
+        if (modeSwitched)
+            ModeSwitched?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Switches HDR unless it already is; true when the screen switched.</summary>
@@ -346,13 +354,21 @@ public sealed class MonitorModes : IMonitorModes
         return false;
     }
 
-    private bool SetRefresh(MonitorInfo monitor, int hz)
+    /// <summary>Switches refresh rate unless it already is; returns true when the screen switched.</summary>
+    private bool SetRefresh(MonitorInfo monitor, int hz, out bool ok)
     {
         if (_backend.RefreshRate(monitor) == hz)
-            return true;
+        {
+            ok = true;
+            return false;
+        }
         if (_backend.SetRefreshRate(monitor, hz))
+        {
+            ok = true;
             return true;
+        }
         _logger.LogWarning("Could not set {Device} to {Rate} Hz", monitor.DeviceName, hz);
+        ok = false;
         return false;
     }
 
@@ -367,7 +383,10 @@ public sealed class MonitorModes : IMonitorModes
             if (saved.Hdr is { } hdr && _backend.Hdr(monitor) != hdr)
                 ok &= SetHdr(monitor, hdr);
             if (saved.RefreshHz is { } hz)
-                ok &= SetRefresh(monitor, hz);
+            {
+                SetRefresh(monitor, hz, out bool rateOk);
+                ok &= rateOk;
+            }
             _originals.Remove(key);
             changed = true;
         }

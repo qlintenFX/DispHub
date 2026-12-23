@@ -102,15 +102,17 @@ public sealed class SimulatedDisplayBackend(IDisplayBackend real, SimulatedMonit
 /// <summary>Real screens' brightness, plus the simulated monitor's.</summary>
 public sealed class SimulatedBrightness(IHardwareBrightness real, SimulatedMonitor simulated) : IHardwareBrightness
 {
-    public HardwareLevel? ReadLevel(MonitorInfo monitor) =>
-        SimulatedMonitor.Is(monitor.DeviceName) ? new HardwareLevel(simulated.Level, 100) : real.ReadLevel(monitor);
+    public HardwareReadResult ReadLevel(MonitorInfo monitor) =>
+        SimulatedMonitor.Is(monitor.DeviceName)
+            ? new HardwareReadResult(new HardwareLevel(simulated.Level, 100))
+            : real.ReadLevel(monitor);
 
-    public bool WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
+    public HardwareWriteResult WriteLevel(MonitorInfo monitor, int percent, Func<bool> newerWaiting)
     {
         if (!SimulatedMonitor.Is(monitor.DeviceName))
             return real.WriteLevel(monitor, percent, newerWaiting);
         simulated.Level = percent;
-        return true;
+        return new HardwareWriteResult(Succeeded: true, ActualPercent: simulated.Level);
     }
 
     public IDisposable? WatchChanges(Action changed) => real.WatchChanges(changed);

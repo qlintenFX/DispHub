@@ -130,6 +130,24 @@ public sealed class MonitorModesTests : IDisposable
     }
 
     [Fact]
+    public void ModeSwitched_FiresWhenRefreshRateChanges_AndNotWhenAlreadyAtRate()
+    {
+        int switched = 0;
+        _modes.ModeSwitched += (_, _) => Interlocked.Increment(ref switched);
+        Start();
+
+        _modes.Apply(new Dictionary<string, ModeTarget> { [Screen.Key] = new(RefreshChoice.Lowest, null) }, byHand: true);
+        WaitFor(() => _backend.Rate == 60 && Volatile.Read(ref switched) == 1);
+
+        // Requesting the same rate again does not switch or fire again.
+        _modes.Apply(new Dictionary<string, ModeTarget> { [Screen.Key] = new(RefreshChoice.Lowest, null) }, byHand: true);
+#pragma warning disable S2925 // Confirms no extra ModeSwitched event fires when rate is unchanged.
+        Thread.Sleep(80);
+#pragma warning restore S2925
+        Assert.Equal(1, Volatile.Read(ref switched));
+    }
+
+    [Fact]
     public void Requests_AfterDispose_AreIgnored()
     {
         Start();

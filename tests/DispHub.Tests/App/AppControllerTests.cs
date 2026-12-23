@@ -549,6 +549,55 @@ public sealed class AppControllerTests : IDisposable
     }
 
     [Fact]
+    public void ExcludedMonitor_IgnoresManualAndQuickScreenBrightnessChanges()
+    {
+        using var dir = new TempDirectory();
+        var brightness = new FakeBrightness();
+        using var app = new AppController(new ConfigStore(dir.Path), new FakeColors(), new FakeLicenseService(startAsPro: true), _foreground, NullLogger<AppController>.Instance, _time, brightness: brightness);
+        app.Start(new FakeHotkeys());
+        app.Config.Monitors["m1"] = new MonitorConfig { Name = "Test", Excluded = true };
+        app.SettingsChanged();
+
+        app.SetMonitorLevel("m1", 25);
+        app.SetScreenLevel("m1", 30);
+
+        Assert.Empty(brightness.Sent);
+        Assert.Contains("m1", brightness.LastExcluded!);
+    }
+
+    [Fact]
+    public void OnDisplayChangedAndModeSwitched_NotifyMonitorBrightness()
+    {
+        using var dir = new TempDirectory();
+        var brightness = new FakeBrightness();
+        var modes = new FakeModes();
+        using var app = new AppController(new ConfigStore(dir.Path), new FakeColors(), _license, _foreground, NullLogger<AppController>.Instance, _time, brightness: brightness, modes: modes);
+        app.Start(new FakeHotkeys());
+        int modeEvents = 0;
+        app.DisplayModeChanged += (_, _) => modeEvents++;
+
+        app.OnDisplayChanged();
+        modes.RaiseModeSwitched();
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, brightness.ModeChangedCalls);
+        Assert.Equal(2, modeEvents);
+    }
+
+    [Fact]
+    public void OnResumed_ReappliesColoursAndNotifiesMonitorBrightness()
+    {
+        using var dir = new TempDirectory();
+        var brightness = new FakeBrightness();
+        using var app = new AppController(new ConfigStore(dir.Path), new FakeColors(), _license, _foreground, NullLogger<AppController>.Instance, _time, brightness: brightness);
+        app.Start(new FakeHotkeys());
+
+        app.OnResumed();
+
+        Assert.Equal(1, brightness.ResumedCalls);
+    }
+
+    [Fact]
     public void Shutdown_SavesChangesAndRestoresColours()
     {
         _app.RenameProfile(Gaming.Id, "Competitive");
@@ -604,6 +653,7 @@ public sealed class AppControllerTests : IDisposable
     internal sealed class FakeBrightness : IMonitorBrightness
     {
         public IReadOnlyDictionary<string, LevelTarget?>? Last { get; private set; }
+        public IReadOnlySet<string>? LastExcluded { get; private set; }
         public bool Restored { get; private set; }
 
         /// <summary>What <see cref="RestoreAll"/> reports is still to put back, like a monitor that isn't connected.</summary>
@@ -630,6 +680,12 @@ public sealed class AppControllerTests : IDisposable
             remove { /* Unused in test fake. */ }
         }
 
+        public event EventHandler<string>? WriteFinished
+        {
+            add { /* Unused in test fake. */ }
+            remove { /* Unused in test fake. */ }
+        }
+
         public void Start(IReadOnlyDictionary<string, int> originals)
         {
         }
@@ -638,13 +694,24 @@ public sealed class AppControllerTests : IDisposable
         {
         }
 
-        public void Apply(IReadOnlyDictionary<string, LevelTarget?> targets) => Last = targets;
+        public void Apply(IReadOnlyDictionary<string, LevelTarget?> targets, IReadOnlySet<string>? excluded = null)
+        {
+            Last = targets;
+            LastExcluded = excluded;
+        }
 
         public void SetLevel(string monitorKey, int percent) => Sent.Add((monitorKey, percent));
+
+        public int ResumedCalls { get; private set; }
+        public int ModeChangedCalls { get; private set; }
 
         public void Reread()
         {
         }
+
+        public void OnResumed() => ResumedCalls++;
+
+        public void OnDisplayModeChanged() => ModeChangedCalls++;
 
         public bool RestoreAll(TimeSpan timeout)
         {
@@ -677,6 +744,10 @@ public sealed class AppControllerTests : IDisposable
             add { /* Unused in test fake. */ }
             remove { /* Unused in test fake. */ }
         }
+
+        public event EventHandler? ModeSwitched;
+
+        public void RaiseModeSwitched() => ModeSwitched?.Invoke(this, EventArgs.Empty);
 
         public void Start(IReadOnlyDictionary<string, SavedMode> originals)
         {
