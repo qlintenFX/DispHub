@@ -28,12 +28,17 @@ public sealed partial class QuickPanelViewModel : ObservableObject
         _app = app;
         _app.StateChanged += (_, _) => RefreshIfOpen();
         _app.ConfigChanged += (_, _) => RefreshIfOpen();
-        _app.ProfileEdited += (_, _) => RefreshIfOpen();
+        _app.ProfileEdited += (_, id) => OnProfileEdited(id);
         _app.PowerChanged += (_, _) => RefreshIfOpen();
         _app.MonitorLevelsChanged += (_, _) =>
         {
             if (IsOpen)
                 RefreshScreens();
+        };
+        _app.MonitorWriteFinished += (_, key) =>
+        {
+            if (IsOpen && Screens.FirstOrDefault(s => string.Equals(s.Key, key, StringComparison.OrdinalIgnoreCase)) is { } screen)
+                screen.OnWriteFinished();
         };
     }
 
@@ -89,6 +94,31 @@ public sealed partial class QuickPanelViewModel : ObservableObject
             Refresh();
     }
 
+    private void OnProfileEdited(Guid id)
+    {
+        if (!IsOpen)
+            return;
+        if (_app.FindProfile(id) is { } profile)
+        {
+            if (Profiles.FirstOrDefault(p => p.Id == id) is { } tile)
+                tile.UpdateColor(profile.Color);
+            if (_adjusting == id)
+            {
+                _loading = true;
+                try
+                {
+                    Brightness = profile.Color.Brightness;
+                    Warmth = profile.Color.TemperatureK;
+                }
+                finally
+                {
+                    _loading = false;
+                }
+            }
+        }
+        RefreshScreens();
+    }
+
     /// <summary>The panel has just come on screen.</summary>
     public void Shown()
     {
@@ -110,7 +140,7 @@ public sealed partial class QuickPanelViewModel : ObservableObject
 
             Profiles.Clear();
             foreach (Profile profile in config.Profiles.Take(Math.Min(8, _app.Features.MaxProfiles)))
-                Profiles.Add(new QuickProfile(this, profile.Id, profile.Name, Controls.ColorPreview.Render(profile.Color), !config.IsPaused && !config.IsOff && current?.ProfileId == profile.Id));
+                Profiles.Add(new QuickProfile(this, profile.Id, profile.Name, profile.Color, !config.IsPaused && !config.IsOff && current?.ProfileId == profile.Id));
 
             Profile? active = current?.ProfileId is { } id ? _app.FindProfile(id) : null;
             Status = config.IsOff ? Loc.Get("Quick_Off")
@@ -139,14 +169,22 @@ public sealed partial class QuickPanelViewModel : ObservableObject
     private void RefreshScreens()
     {
         IReadOnlyDictionary<string, int> levels = _app.MonitorLevels;
-        List<MonitorInfo> screens = [.. _app.Monitors.Select(m => m.Monitor).Where(m => levels.ContainsKey(m.Key))];
-        if (screens.Select(m => m.Key).SequenceEqual(Screens.Select(s => s.Key)))
+        List<MonitorInfo> screens =
+        [
+            .. _app.Monitors
+                .Select(m => m.Monitor)
+                .Where(m => levels.ContainsKey(m.Key) && !_app.IsMonitorExcluded(m.Key)),
+        ];
+        if (screens.Select(m => m.Key).SequenceEqual(Screens.Select(s => s.Key), StringComparer.OrdinalIgnoreCase))
         {
             // Same screens: move the sliders without rebuilding them, which would drop one being dragged.
             foreach (QuickScreen screen in Screens)
                 screen.Show();
+            HasScreens = Screens.Count > 0;
             return;
         }
+        foreach (QuickScreen screen in Screens)
+            screen.Stop();
         Screens.Clear();
         foreach (MonitorInfo monitor in screens)
             Screens.Add(new QuickScreen(_app, monitor.Key, screens.Count == 1 ? Loc.Get("Quick_Screen") : monitor.Name));
@@ -213,12 +251,22 @@ public sealed class QuickScreen : LevelSlider
     public override string ToString() => Name;
 }
 
-public sealed partial class QuickProfile(QuickPanelViewModel owner, Guid id, string name, System.Windows.Media.ImageSource preview, bool isActive) : ObservableObject
+public sealed partial class QuickProfile(QuickPanelViewModel owner, Guid id, string name, ColorSettings color, bool isActive) : ObservableObject
 {
+    private ColorSettings _color = color;
+
     public Guid Id { get; } = id;
     public string Name { get; } = name;
-    public System.Windows.Media.ImageSource Preview { get; } = preview;
+    [ObservableProperty] public partial System.Windows.Media.ImageSource Preview { get; set; } = Controls.ColorPreview.Render(color);
     public bool IsActive { get; } = isActive;
+
+    internal void UpdateColor(ColorSettings color)
+    {
+        if (color == _color)
+            return;
+        _color = color;
+        Preview = Controls.ColorPreview.Render(color);
+    }
 
     // What screen readers say for the profile's tile.
     public override string ToString() => Name;

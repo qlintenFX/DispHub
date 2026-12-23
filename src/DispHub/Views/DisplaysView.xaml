@@ -87,6 +87,7 @@
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="{l:Tr Displays_MonitorBrightness}"
+                    IsMoveToPointEnabled="True"
                     IsSnapToTickEnabled="True"
                     Maximum="100"
                     Minimum="0"
@@ -101,7 +102,7 @@
                 <StackPanel
                   Margin="0,8,0,0"
                   Orientation="Horizontal"
-                  Visibility="{Binding HasBatteryRefresh, Converter={StaticResource BoolToVisibility}}">
+                  Visibility="{Binding ShowBatteryRefresh, Converter={StaticResource BoolToVisibility}}">
                   <CheckBox
                     Content="{Binding BatteryRefreshText}"
                     IsChecked="{Binding LowRefreshOnBattery}"
